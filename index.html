@@ -294,6 +294,7 @@ table.rank .rk.bot{color:var(--late)}
   .controls{position:static}
 }
 .guide{padding:18px 22px;line-height:1.55}.guide h3{margin:18px 0 6px;font-size:16px;color:var(--vnpt-deep)}.guide h3:first-child{margin-top:0}.guide ol,.guide ul{margin:4px 0 8px;padding-left:22px}.guide li{margin:3px 0}.guide p{margin:4px 0 8px}.guide code{background:var(--sky);padding:1px 5px;border-radius:4px}.guide .note{background:var(--warn-bg);border-left:3px solid var(--warn);padding:8px 12px;border-radius:4px;margin:8px 0}.guide table{border-collapse:collapse;margin:6px 0 10px}.guide td{border:1px solid var(--line);padding:5px 10px;vertical-align:top}@media (prefers-color-scheme: dark){.guide h3{color:var(--vnpt-ink)}}
+#busyBar{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;background:var(--vnpt);color:#fff;padding:7px 16px;border-radius:0 0 8px 8px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none}#busyBar.on{display:block}body.busy{cursor:progress}
 </style>
 </head>
 <body>
@@ -620,12 +621,16 @@ var XL = (function () {
   var MISSING_CAUSE = '(Thiếu nguyên nhân)';
 
   function norm(s) { return String(s == null ? '' : s).normalize('NFC').replace(/[\s\u00a0]+/g, ' ').trim().toLowerCase(); }
-  function deacc(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[\s\u00a0]+/g, ' ').trim(); }
+  var _DA = new Map();
+  function deacc(s) { var k = String(s == null ? '' : s), v = _DA.get(k); if (v === undefined) { v = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[\s\u00a0]+/g, ' ').trim(); if (_DA.size > 100000) _DA.clear(); _DA.set(k, v); } return v; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(ms) { if (ms == null) return ''; var d = new Date(ms); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
   function fmtDT(ms) { if (ms == null) return ''; var d = new Date(ms); return fmtDate(ms) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
-  function dayStart(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
-  function addDays(ms, n) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); }
+  /* Có bộ nhớ đệm: hai hàm này được gọi hàng triệu lần khi dữ liệu lớn */
+  var _DS = new Map(), _AD = new Map();
+  function dayStart0(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function dayStart(ms) { if (ms == null || ms !== ms) return dayStart0(ms); var k = Math.floor(ms / 9e5), v = _DS.get(k); if (v === undefined) { v = dayStart0(k * 9e5); if (dayStart0(k * 9e5 + 899999) !== v) return dayStart0(ms); _DS.set(k, v); } return v; }
+  function addDays(ms, n) { var m = _AD.get(n); if (!m) { m = new Map(); _AD.set(n, m); } var v = m.get(ms); if (v === undefined) { var d = new Date(ms); v = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); if (m.size > 200000) m.clear(); m.set(ms, v); } return v; }
   function mkLocal(y, mo, d, h, mi, s) {
     var dt = new Date(y, mo - 1, d, h || 0, mi || 0, s || 0);
     if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
@@ -746,8 +751,10 @@ var XL = (function () {
     });
     var singleFields = [['prov', 'Mã tỉnh'], ['service', 'Dịch vụ'], ['sub', 'Mã thuê bao'], ['p', 'ID phân loại khách hàng'], ['code', 'Mã báo hỏng']];
     var dateFields = [['bh', 'Ngày báo hỏng'], ['ht', 'Ngày hoàn thành'], ['hDen', 'Hẹn sửa đến'], ['hTu', 'Hẹn sửa từ']];
+    var allFields = singleFields.concat(dateFields), DATEK = { bh: 1, ht: 1, hDen: 1, hTu: 1 };
     list.forEach(function (p) {
-      singleFields.concat(dateFields).forEach(function (f) {
+      if (p.rows.length === 1) { var rf = p.rows[0].f; for (var fi = 0; fi < allFields.length; fi++) { var fk = allFields[fi][0], fv = rf[fk]; p[fk] = (fv == null || fv === '') ? (DATEK[fk] ? null : '') : (DATEK[fk] ? +fv : String(fv)); } }
+      else allFields.forEach(function (f) {
         var k = f[0], vals = {}, rowsBy = {};
         p.rows.forEach(function (r) {
           var v = r.f[k]; if (v == null || v === '') return;
@@ -896,8 +903,10 @@ var XL = (function () {
     var scope = ds.profiles.filter(function (p) { return matchFilter(p, opts); });
     var excluded = scope.filter(function (p) { return p.excluded; });
     var pool = scope.filter(function (p) { return !p.excluded; });
-    var tot = aggregate(pool, S, E);
-    var provs = {}; pool.forEach(function (p) { (provs[p.prov] = provs[p.prov] || []).push(p); });
+    /* Chỉ phiếu có liên quan tới kỳ (chưa hoàn thành trước S, báo hỏng trước E) mới ảnh hưởng tới các chỉ tiêu trong kỳ */
+    var act = pool.filter(function (p) { return (p.bh == null || p.bh < E) && (p.ht == null || p.ht >= S); });
+    var tot = aggregate(act, S, E);
+    var provs = {}; pool.forEach(function (p) { if (!provs[p.prov]) provs[p.prov] = []; }); act.forEach(function (p) { provs[p.prov].push(p); });
     var byProv = Object.keys(provs).sort().map(function (k) { var a = aggregate(provs[k], S, E); a.prov = k; return a; });
     var causes = {}, allocations = 0;
     tot.received.forEach(function (p) {
@@ -908,7 +917,7 @@ var XL = (function () {
     var top = topCauses(causeList, 15);
     var dataStart = null; ds.profiles.forEach(function (p) { if (p.bh != null) dataStart = min(dataStart, p.bh); });
     var days = [], daily = [];
-    for (var d = S; d < E; d = addDays(d, 1)) { days.push(d); var ag = aggregate(pool, d, addDays(d, 1)); ag.day = d; daily.push(ag); }
+    for (var d = S; d < E; d = addDays(d, 1)) { days.push(d); var ag = aggregate(act, d, addDays(d, 1)); ag.day = d; daily.push(ag); }
     var provDaily = {};
     byProv.forEach(function (bp) { provDaily[bp.prov] = days.map(function (dd) { var ag = aggregate(provs[bp.prov], dd, addDays(dd, 1)); ag.day = dd; ag.prov = bp.prov; return ag; }); });
     return { S: S, E: E, total: tot, byProv: byProv, days: days, daily: daily, provDaily: provDaily, top: top, causes: causeList, allocations: allocations, excluded: excluded, pool: pool, historyNote: dataStart != null && dataStart > S ? 'Kỳ bắt đầu trước phiếu sớm nhất trong file (' + fmtDT(dataStart) + '): bản trích xuất có thể thiếu lịch sử.' : '' };
@@ -924,7 +933,7 @@ var XL = (function () {
   function addCause(map, nn, nhom, p, rows) {
     var k = nhom + '\u0001' + nn;
     var c = map[k] || (map[k] = { nn: nn, nhom: nhom, ids: [], rows: [] });
-    c.ids.push(p.id); c.rows = c.rows.concat(rows);
+    c.ids.push(p.id); for (var i = 0; i < rows.length; i++) c.rows.push(rows[i]);
   }
 
   /* ===== Đối chiếu ghi chú – nguyên nhân (quy tắc từ khóa, giải thích được) ===== */
@@ -1113,15 +1122,16 @@ var XL = (function () {
   function mentionsNet(p) { return p.rows.some(function (r) { return /vnpt[ -]?net|\bnet\b/.test(deacc(r.f.lydo) + ' ' + deacc(r.f.nhom) + ' ' + deacc(r.f.nn)); }); }
   var CAUSE_BUCKET = { NET: 'VNPT Net', TB: 'thiết bị đầu cuối', KH: 'khách hàng và hỗ trợ', NGOAIVI: 'mạng ngoại vi', TINH: 'VNPT tỉnh/TP khác', BKK: 'bất khả kháng', ND: 'nội dung/ứng dụng', KHAC: 'khác' };
   function bucketOf(nhom, nn) { var d = domainOf(nhom, nn); if (d === 'TINH' && /mang ngoai vi/.test(deacc(nhom))) return 'NGOAIVI'; return d; }
-  function slotOf(ms) { var d = new Date(ms); return Math.floor((d.getHours() * 60 + d.getMinutes()) / 30); }
+  function slotOf(ms) { return Math.floor((ms - dayStart(ms)) / 18e5); }
   function slotLabel(s) { return pad(Math.floor(s / 2)) + ':' + (s % 2 ? '30' : '00'); }
   function waveName(a) { var h = a / 2; return h < 12 ? 'đợt sáng' : h < 17 ? 'đợt chiều' : 'đợt tối'; }
 
   function detectIncident(scope, d, full, baseDays) {
     var C = INC_CFG, list = scope.list, D1 = addDays(d, 1);
-    var day = list.filter(function (p) { return p.bh >= d && p.bh < D1; });
+    if (!scope._idx){ var bd0 = {}, dc0 = {}, sc0 = {}; list.forEach(function (p) { if (p.bh == null) return; var ds = dayStart(p.bh); (bd0[ds] = bd0[ds] || []).push(p); dc0[ds] = (dc0[ds] || 0) + 1; var k = ds + '|' + Math.floor((p.bh - ds) / 18e5); sc0[k] = (sc0[k] || 0) + 1; }); scope._idx = { byDay: bd0, dc: dc0, cnt: sc0 }; }
+    var day = scope._idx.byDay[d] || [];
     if (!day.length) return null;
-    var cnt = {}; list.forEach(function (p) { var ds = dayStart(p.bh); if (ds === d || baseDays.indexOf(ds) >= 0) { var k = ds + '|' + slotOf(p.bh); cnt[k] = (cnt[k] || 0) + 1; } });
+    var cnt = scope._idx.cnt, dcnt = scope._idx.dc;
     var slots = [], base = [];
     for (var s = 0; s < 48; s++) { slots.push(cnt[d + '|' + s] || 0); base.push(baseDays.length ? mean(baseDays.map(function (bd) { return cnt[bd + '|' + s] || 0; })) : null); }
     var hot = [];
@@ -1134,7 +1144,7 @@ var XL = (function () {
       w.name = waveName(w.a); w.label = slotLabel(w.a) + '–' + slotLabel(w.b + 1);
     });
     var kw = day.filter(function (p) { return famOf(p).length; });
-    var B = baseDays.length >= ASSESS_CFG.minBaseDays ? mean(baseDays.map(function (bd) { return list.filter(function (p) { return p.bh >= bd && p.bh < addDays(bd, 1); }).length; })) : null;
+    var B = baseDays.length >= ASSESS_CFG.minBaseDays ? mean(baseDays.map(function (bd) { return dcnt[bd] || 0; })) : null;
     var trigA = B != null && day.length >= C.dayRatio * B && day.length - B >= C.dayAbs, trigB = waves.length >= 1 && kw.length >= C.kwMin;
     if (!trigA && !trigB) return null;
     var inWave = function (p) { var s = slotOf(p.bh); return waves.some(function (w) { return s >= w.a && s <= w.b; }); };
@@ -1182,11 +1192,13 @@ var XL = (function () {
     var pool = res.pool, S = res.S, E = res.E;
     var provs = res.byProv.map(function (b) { return b.prov; });
     var single = provs.length === 1;
-    var provScopes = provs.map(function (pv) { return { name: 'Tỉnh ' + provLabel(pv), short: provLabel(pv), prov: pv, list: pool.filter(function (p) { return p.prov === pv; }) }; });
+    var byPv = {}; provs.forEach(function (pv) { byPv[pv] = []; }); pool.forEach(function (p) { if (byPv[p.prov]) byPv[p.prov].push(p); });
+    var provScopes = provs.map(function (pv) { return { name: 'Tỉnh ' + provLabel(pv), short: provLabel(pv), prov: pv, list: byPv[pv] }; });
     var scopes = single ? [{ name: 'Toàn phạm vi lọc (tỉnh ' + provLabel(provs[0]) + ')', short: provLabel(provs[0]), prov: provs[0], list: pool }]
       : (provs.length ? [{ name: 'Toàn phạm vi lọc', short: 'Toàn phạm vi', prov: null, list: pool }] : []).concat(provScopes);
-    scopes.forEach(function (sc) { sc.cache = {}; });
-    function agg(sc, d) { return sc.cache[d] || (sc.cache[d] = aggregate(sc.list, d, addDays(d, 1))); }
+    var lo = addDays(S, -(C.baseDays + 2));
+    scopes.forEach(function (sc) { sc.cache = {}; sc.alist = sc.list.filter(function (p) { return (p.bh == null || p.bh < E) && (p.ht == null || p.ht >= lo); }); });
+    function agg(sc, d) { return sc.cache[d] || (sc.cache[d] = aggregate(d >= lo ? sc.alist : sc.list, d, addDays(d, 1))); }
     function baseOf(d) { var bd = []; for (var k = 1; k <= C.baseDays; k++) { var x = addDays(d, -k); if (full[x]) bd.push(x); } return bd; }
 
     /* a2) Sự cố diện rộng: theo từng tỉnh, từng ngày đủ dữ liệu */
@@ -1721,7 +1733,15 @@ function makeDP(boxId, key, textId){
   });
   box._sync = function(){ var v = ST[key]; t.value = v == null ? '' : XL.fmtDate(v); if (v != null){ var d = new Date(v); n.value = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); } box.classList.remove('bad'); };
 }
-function setDate(key, ms){ ST[key] = ms; syncDates(); recompute(); }
+function setDate(key, ms){ ST[key] = ms; syncDates(); busyRun(recompute); }
+/* Dữ liệu lớn: hiện thông báo đang tính rồi mới tính, để giao diện (lịch, ô nhập) không bị treo */
+function busyRun(fn){
+  var big = DS && DS.rows && DS.rows.length > 50000;
+  if (!big){ fn(); return; }
+  var bb = document.getElementById('busyBar'); if (!bb){ bb = document.createElement('div'); bb.id = 'busyBar'; bb.textContent = 'Đang tính lại số liệu…'; document.body.appendChild(bb); }
+  bb.classList.add('on'); document.body.classList.add('busy');
+  clearTimeout(busyRun._t); busyRun._t = setTimeout(function(){ requestAnimationFrame(function(){ setTimeout(function(){ try { fn(); } finally { bb.classList.remove('on'); document.body.classList.remove('busy'); } }, 0); }); }, 30);
+}
 function syncDates(){ ['dpData','dpFrom','dpTo'].forEach(function(id){ $(id)._sync(); }); }
 function showPeriodMsg(msg){ var el = $('periodMsg'); el.textContent = msg || ''; el.classList.toggle('show', !!msg); }
 
@@ -1744,7 +1764,8 @@ function setDataset(ds, isSample){
   fillSelect('fGrp', grpOrder.filter(function(g){ return INV.group[g]; }), 'Tất cả nhóm', function(g){ return XL.GROUP_NAME[g] || g; });
   $('srcLine').innerHTML = (isSample ? 'Dữ liệu mẫu nhúng sẵn: ' : 'Tệp: ') + '<b>' + esc(ds.fileName) + '</b> · sheet ' + esc(ds.sheetName || '—') + ' · ' + nf0.format(INV.rows) + ' dòng · ' + nf0.format(INV.ids) + ' ID báo hỏng';
   VIEW = { key: 'received', page: 0, search: '', tab: VIEW.tab, rec: '*', causeKey: null }; $('search').value = '';
-  syncDates(); renderInventory(); recompute();
+  syncDates(); recompute();
+  clearTimeout(setDataset._inv); setDataset._inv = setTimeout(function(){ try { renderInventory(); } catch(e){ console.error(e); } }, ds.rows.length > 50000 ? 1500 : 0);
 }
 function fillSelect(id, vals, allLabel, labeler){
   var s = $(id); s.innerHTML = '<option value="*">' + esc(allLabel) + '</option>' + vals.map(function(v){ return '<option value="'+esc(v)+'">'+esc(labeler ? labeler(v) : v)+'</option>'; }).join('');
@@ -2184,9 +2205,9 @@ function runTests(){
 makeDP('dpData', 'dataDate', 'dDataT'); makeDP('dpFrom', 'from', 'dFromT'); makeDP('dpTo', 'to', 'dToT');
 $('btnImport').onclick = function(){ $('fileIn').value = ''; $('fileIn').click(); };
 $('fileIn').onchange = function(){ if (this.files[0]) importFile(this.files[0]); };
-$('fProv').onchange = function(){ ST.prov = this.value; VIEW.page = 0; recompute(); };
-$('fSvc').onchange = function(){ ST.service = this.value; VIEW.page = 0; recompute(); };
-$('fGrp').onchange = function(){ ST.group = this.value; VIEW.page = 0; recompute(); };
+$('fProv').onchange = function(){ ST.prov = this.value; VIEW.page = 0; busyRun(recompute); };
+$('fSvc').onchange = function(){ ST.service = this.value; VIEW.page = 0; busyRun(recompute); };
+$('fGrp').onchange = function(){ ST.group = this.value; VIEW.page = 0; busyRun(recompute); };
 $('search').addEventListener('input', function(){ VIEW.search = this.value; VIEW.page = 0; renderView(); });
 document.querySelectorAll('.tab').forEach(function(b){ b.onclick = function(){ VIEW.tab = b.dataset.tab; VIEW.page = 0; document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active', x === b); }); renderView(); }; });
 $('kpis').addEventListener('click', function(e){
@@ -2688,7 +2709,7 @@ function show(pl, meta, where){
   var ds = M.unpack(pl); if (ds.errors && ds.errors.length) throw new Error(ds.errors.join('; '));
   STATE.total = M.tableFromDs(ds); STATE.meta = meta;
   A().setDataset(ds, false);
-  var dd = pl.dataDate; if (dd){ var st = A().ST; st.dataDate = dd; st.to = XL.addDays(dd, -1); st.from = st.to; A().setDate('dataDate', dd); }
+  var dd = pl.dataDate; if (dd){ var st = A().ST; if (st.dataDate !== dd || st.to !== XL.addDays(dd, -1) || st.from !== st.to){ st.dataDate = dd; st.to = XL.addDays(dd, -1); st.from = st.to; A().setDate('dataDate', dd); } }
   line('ok', (VIEWER ? 'Bản dữ liệu tổng hợp ' : 'File tổng ') + '<b>' + (pl.files ? pl.files.length : 1) + ' tệp</b> · ' + nf0.format(ds.profiles.length) + ' ID · cập nhật ' + esc(dt(meta.updatedAt)) + (where ? ' · ' + where : ''));
   renderFiles();
 }
@@ -2838,7 +2859,7 @@ function compute(){
   var ST = app.ST; if (ST.from == null || ST.to == null || ST.to < ST.from) return null;
   var L = Math.round((XL.addDays(ST.to, 1) - ST.from) / 864e5) || 1;
   var base = { service: ST.service, group: ST.group, prov: '*' };
-  var cur = XL.compute(app.DS, Object.assign({}, base, { dataDate: ST.dataDate, from: ST.from, to: ST.to }));
+  var R = app.RES, cur = (R && !R.error && (ST.prov === '*' || !ST.prov) && R.S === XL.dayStart(ST.from) && R.E === XL.addDays(XL.dayStart(ST.to), 1)) ? R : XL.compute(app.DS, Object.assign({}, base, { dataDate: ST.dataDate, from: ST.from, to: ST.to }));
   var pFrom = XL.addDays(ST.from, -L), pTo = XL.addDays(ST.from, -1);
   var prev = XL.compute(app.DS, Object.assign({}, base, { dataDate: ST.from, from: pFrom, to: pTo }));
   if (cur.error) return null;
