@@ -37,7 +37,7 @@ Menu **Xếp hạng tỉnh theo tháng** xếp hạng 34 tỉnh/thành theo từ
 
 ## Thời gian xử lý trung bình
 
-**Thời gian xử lý TB = Tổng giờ xử lý / Số phiếu hoàn thành trong kỳ.** Phiếu hoàn thành là phiếu có Ngày hoàn thành trong kỳ (tháng); giờ xử lý của mỗi phiếu = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận), áp dụng cho mọi phiếu, không tính đến Hẹn sửa từ/Hẹn sửa đến. Hẹn sửa đến chỉ dùng để đánh giá đúng hạn (SLA). Công thức này dùng chung cho Tổng quan, theo tỉnh, theo ngày, cảnh báo, nhận xét, trợ lý tra cứu và Báo cáo AI.
+**Thời gian xử lý TB = Tổng giờ xử lý / Số phiếu hoàn thành trong kỳ.** Phiếu hoàn thành là phiếu có Ngày hoàn thành trong kỳ (tháng); giờ xử lý của mỗi phiếu = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận), không tính đến Hẹn sửa từ/Hẹn sửa đến. Chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng năm 2025 trở về trước không tính vào thời gian TB (cả tổng giờ và số phiếu), nhưng vẫn tính vào số phiếu hoàn thành, tồn và tỷ lệ đúng hạn. Hẹn sửa đến chỉ dùng để đánh giá đúng hạn (SLA). Công thức này dùng chung cho Tổng quan, theo tỉnh, theo ngày, cảnh báo, nhận xét, trợ lý tra cứu và Báo cáo AI.
 
 ## Cảnh báo và nhận xét tự động
 
