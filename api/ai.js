@@ -50,7 +50,8 @@ const SYSTEM = {
     + 'Trả lời tiếng Việt, ngắn gọn, dùng **đậm** cho số quan trọng và gạch đầu dòng khi liệt kê. '
     + 'Câu hỏi ngoài phạm vi thì từ chối lịch sự.',
   report: 'Bạn là chuyên viên phân tích viết báo cáo điều hành XLDV Fiber cho VNPT. Văn phong hành chính, súc tích, có nhận định và kiến nghị cụ thể. '
-    + 'Chỉ dùng số liệu được cung cấp, không tự đặt số; chỗ thiếu số liệu thì ghi rõ. Trả về Markdown tiếng Việt (tiêu đề #, ##, bảng |, gạch đầu dòng).'
+    + 'Chỉ dùng số liệu được cung cấp, không tự đặt số; chỗ thiếu số liệu thì ghi rõ. Bảng và biểu đồ đã có sẵn theo mẫu báo cáo, bạn chỉ viết lời nhận xét. '
+    + 'Trả lời đúng các phần trang yêu cầu, mỗi phần mở đầu bằng một dòng mã riêng dạng @@TEN_PHAN, nội dung là gạch đầu dòng tiếng Việt, được dùng **đậm**, không dùng tiêu đề #.'
 };
 
 /* ---------------------------------------------------------------------
@@ -65,7 +66,8 @@ const ADAPTERS = {
       return { text: '', tool_calls: [{ id: 'mock_1', name: tools.some(t => t.name === 'kpi_summary') ? 'kpi_summary' : tools[0].name, arguments: {} }] };
     }
     if (last.role === 'tool') return { text: '**[Máy chủ AI giả lập]** Đã nhận kết quả công cụ `' + last.name + '` (' + String(last.content).length + ' ký tự). Hãy cấu hình AI_PROVIDER để có câu trả lời thật.', tool_calls: [] };
-    return { text: '# Báo cáo (máy chủ AI giả lập)\n\nMáy chủ đã nhận ' + String(last.content || '').length + ' ký tự số liệu. Cấu hình AI_PROVIDER, AI_API_URL, AI_API_KEY, AI_MODEL để AI viết báo cáo thật.', tool_calls: [] };
+    const note = '- **[Máy chủ AI giả lập]** Đã nhận ' + String(last.content || '').length + ' ký tự số liệu. Cấu hình AI_PROVIDER, AI_API_URL, AI_API_KEY, AI_MODEL để AI viết nhận xét thật.';
+    return { text: ['TONG_QUAN', 'NGUYEN_NHAN', 'THIET_BI', 'DO_CHINH_XAC', 'XEP_HANG', 'KIEN_NGHI'].map(k => '@@' + k + '\n' + note).join('\n'), tool_calls: [] };
   },
 
   /* TODO: adapter cho AI chị cung cấp. Điền 3 bước đánh dấu bên dưới theo tài liệu API của nhà cung cấp. */

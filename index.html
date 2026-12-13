@@ -510,7 +510,7 @@ mv('thiet-bi', $('tbPanel'));
 if (types){ var tp = document.createElement('section'); tp.className = 'panel xpanel'; tp.appendChild(types); V['chung-loai'].appendChild(tp); }
 mv('chi-tiet', $('detail'));
 mv('kiem-tra', $('invBox')); mv('kiem-tra', $('rulesBox')); mv('kiem-tra', $('testBox'));
-(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cảnh báo và nhận xét tự động</h3><p><b>Cảnh báo tự động</b> ở đầu trang so sánh kỳ đang chọn với kỳ trước (cùng số ngày, liền trước): tỉnh tụt hạng từ 5 bậc trở lên, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến (tăng ít nhất 20 phiếu và gấp 1,5 lần ở một tỉnh, hoặc tăng từ 30% toàn phạm vi). <b>Nhận xét tự động</b> trong mục Tổng quan tóm tắt chỉ tiêu, xu hướng, tỉnh dẫn đầu/thấp nhất, nguyên nhân chính và lỗi thiết bị đầu cuối. Đổi ngày hoặc tỉnh ở thanh lọc thì cảnh báo và nhận xét tự tính lại. Trợ lý tra cứu hiểu thêm các câu như “cảnh báo”, “nhận xét”, “so sánh Hà Nội với TP.HCM”, “tỉnh nào tồn quá hạn nhiều nhất”, “thời gian xử lý lâu nhất”.</p><h3>3. Trợ lý dùng AI và Báo cáo AI</h3><ul><li><b>Trợ lý tra cứu</b>: khi đã bật AI, câu hỏi tự do được AI trả lời; AI tự gọi các công cụ số liệu (chỉ tiêu, xếp hạng 34 tỉnh, xu hướng, nguyên nhân, thiết bị đầu cuối, cảnh báo) rồi viết câu trả lời, cuối câu ghi nguồn công cụ. Nếu AI lỗi hoặc chưa bật, trợ lý tự trả lời bằng bộ tra cứu offline.</li><li><b>Báo cáo AI</b> (mục bên trái): chọn loại báo cáo ngày, tuần (7 ngày đến ngày chọn), tháng (lũy kế đến ngày chọn) hoặc theo kỳ đang chọn, chọn phạm vi toàn quốc hoặc một tỉnh, bấm <b>Tạo báo cáo</b>. Báo cáo có thể sửa trực tiếp trên trang rồi bấm <b>Tải Word</b> hoặc <b>In / Lưu PDF</b>. Khi chưa bật AI, trang tạo bản nháp tự động từ số liệu.</li><li>Chỉ số liệu tổng hợp được gửi cho AI, không gửi mã phiếu, mã thuê bao, ghi chú, lý do tồn. Số liệu do AI viết cần kiểm tra lại trước khi gửi đi.</li><li>Bật AI: người quản trị điền tệp <b>ai-config.js</b> và máy chủ trung gian <b>api/ai.js</b> theo README trên GitHub. Khóa API chỉ đặt ở máy chủ, không đặt trong trang.</li></ul><h3>4. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất dữ liệu web</b>. Trình duyệt tải về tệp <code>tong-hop.json.gz</code> (đã nén, chứa toàn bộ file tổng).</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.json.gz</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.json.gz</code> trên web (dữ liệu lớn nên lần đầu có thể mất 10–30 giây; nên dùng máy tính với Chrome hoặc Edge). Nên bấm thêm <b>Xuất Excel tổng</b> định kỳ để sao lưu dạng Excel. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>5. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp trong thư mục <code>du-lieu</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.json.gz</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì chỉ cần mở link web: trang tự nạp dữ liệu chung, Nhập Excel tiếp để cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
+(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cảnh báo và nhận xét tự động</h3><p><b>Cảnh báo tự động</b> ở đầu trang so sánh kỳ đang chọn với kỳ trước (cùng số ngày, liền trước): tỉnh tụt hạng từ 5 bậc trở lên, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến (tăng ít nhất 20 phiếu và gấp 1,5 lần ở một tỉnh, hoặc tăng từ 30% toàn phạm vi). <b>Nhận xét tự động</b> trong mục Tổng quan tóm tắt chỉ tiêu, xu hướng, tỉnh dẫn đầu/thấp nhất, nguyên nhân chính và lỗi thiết bị đầu cuối. Đổi ngày hoặc tỉnh ở thanh lọc thì cảnh báo và nhận xét tự tính lại. Trợ lý tra cứu hiểu thêm các câu như “cảnh báo”, “nhận xét”, “so sánh Hà Nội với TP.HCM”, “tỉnh nào tồn quá hạn nhiều nhất”, “thời gian xử lý lâu nhất”.</p><h3>3. Trợ lý dùng AI và Báo cáo AI</h3><ul><li><b>Trợ lý tra cứu</b>: khi đã bật AI, câu hỏi tự do được AI trả lời; AI tự gọi các công cụ số liệu (chỉ tiêu, xếp hạng 34 tỉnh, xu hướng, nguyên nhân, thiết bị đầu cuối, cảnh báo) rồi viết câu trả lời, cuối câu ghi nguồn công cụ. Nếu AI lỗi hoặc chưa bật, trợ lý tự trả lời bằng bộ tra cứu offline.</li><li><b>Báo cáo AI</b> (mục bên trái): chọn loại báo cáo ngày, tuần (7 ngày đến ngày chọn), tháng (lũy kế đến ngày chọn) hoặc theo kỳ đang chọn, chọn phạm vi toàn quốc hoặc một tỉnh, bấm <b>Tạo báo cáo</b>. Báo cáo có thể sửa trực tiếp trên trang rồi bấm <b>Tải Word (.docx)</b> hoặc <b>In / Lưu PDF</b>. Bố cục theo Mẫu báo cáo: 3.2.1 Kết quả xử lý, 3.2.2 Nguyên nhân và phương án (a nhóm nguyên nhân, b thiết bị đầu cuối, c độ chính xác dữ liệu đóng phiếu), 3.2.3 Xếp hạng 34 tỉnh, 3.2.4 Kiến nghị, Phụ lục biểu đồ C1–C4. Bảng và biểu đồ tính từ số liệu, AI chỉ viết phần nhận xét; khi chưa bật AI, phần nhận xét là bản nháp tự động.</li><li>Chỉ số liệu tổng hợp được gửi cho AI, không gửi mã phiếu, mã thuê bao, ghi chú, lý do tồn. Số liệu do AI viết cần kiểm tra lại trước khi gửi đi.</li><li>Bật AI: người quản trị điền tệp <b>ai-config.js</b> và máy chủ trung gian <b>api/ai.js</b> theo README trên GitHub. Khóa API chỉ đặt ở máy chủ, không đặt trong trang.</li></ul><h3>4. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất dữ liệu web</b>. Trình duyệt tải về tệp <code>tong-hop.json.gz</code> (đã nén, chứa toàn bộ file tổng).</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.json.gz</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.json.gz</code> trên web (dữ liệu lớn nên lần đầu có thể mất 10–30 giây; nên dùng máy tính với Chrome hoặc Edge). Nên bấm thêm <b>Xuất Excel tổng</b> định kỳ để sao lưu dạng Excel. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>5. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp trong thư mục <code>du-lieu</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.json.gz</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì chỉ cần mở link web: trang tự nạp dữ liệu chung, Nhập Excel tiếp để cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
 if (charts && !charts.children.length) charts.remove();
 main.insertBefore(banners, main.firstChild); var ft = main.querySelector('.foot'); if (ft) main.appendChild(ft);
 var cur = null;
@@ -3186,7 +3186,7 @@ $('chatSug').addEventListener('click', function(e){ var b = e.target.closest('bu
 .aiRepOut{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:18px 22px;line-height:1.55;background:var(--surface);outline:none}
 .aiRepOut:focus{border-color:var(--vnpt-deep,#0A4D8C)}
 .aiRepOut h2{font-size:19px;margin:0 0 8px}.aiRepOut h3{font-size:16px;margin:16px 0 6px;color:var(--vnpt-deep,#0A4D8C)}.aiRepOut h4{font-size:14.5px;margin:12px 0 4px}
-.aiRepOut table{border-collapse:collapse;margin:6px 0}.aiRepOut td,.aiRepOut th{border:1px solid var(--line);padding:4px 9px;text-align:left}.aiRepOut th{background:var(--line-soft)}
+.aiRepOut{font-family:'Times New Roman',serif;font-size:15px;color:#111;background:#fff}.aiRepOut .rt-title{text-align:center;color:#1F3864;font-size:18px}.aiRepOut .rt-sub{text-align:center;font-style:italic}.aiRepOut h3{color:#1F3864}.aiRepOut .rt-i{font-style:italic;margin:8px 0 4px}.aiRepOut .rt-b,.aiRepOut .rt-cap{font-weight:700;margin:8px 0 4px}.aiRepOut table{border-collapse:collapse;margin:4px 0 8px;width:100%}.aiRepOut td,.aiRepOut th{border:1px solid #333;padding:3px 6px;text-align:center;font-size:13px}.aiRepOut td.l{text-align:left}.aiRepOut th{background:#1F3864;color:#fff}.aiRepOut tr.tot td{font-weight:700}.aiRepOut .rt-img{text-align:center}.aiRepOut .rt-img img{max-width:100%}
 .aiRepOut blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--line);color:var(--muted)}
 .ai-err{color:#B42318}
 .ai-src{display:block;color:var(--muted);font-size:11.5px;margin:2px 0 4px}
@@ -3267,7 +3267,7 @@ function callAI(task, messages, tools, signal){
 /* ---------- AI giả lập: thử giao diện và vòng lặp agent khi chưa có AI thật ---------- */
 function mock(task, messages){
   var last = messages[messages.length - 1];
-  if (task === 'report') return { text: '> **[AI giả lập]** Nội dung dưới đây là bản nháp tự động, chưa phải AI viết.\n\n' + draftReport(JSON.parse(last.content.split('DỮ LIỆU:')[1] || '{}')) };
+  if (task === 'report') return { text: '@@MOCK' };
   if (last.role === 'user'){
     var q = last.content.toLowerCase(), calls = [{ id: 'm1', name: 'kpi_summary', arguments: {} }];
     if (/hạng|xếp|tỉnh/.test(q)) calls.push({ id: 'm2', name: 'province_ranking', arguments: {} });
@@ -3318,60 +3318,6 @@ function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; });
 function reset(){ if (CTRL) CTRL.abort(); HIST = []; }
 window.__AI = { on: on, cfg: cfg, label: label, chat: chat, reset: reset, call: callAI };
 
-/* ---------- Báo cáo AI ---------- */
-var DAY = 864e5;
-function dstr(t){ return XL.fmtDate(t); }
-function periodOf(kind, anchor){
-  var to = anchor, from = anchor, name;
-  if (kind === 'ngay'){ name = 'Báo cáo ngày ' + dstr(to); }
-  else if (kind === 'tuan'){ from = XL.addDays(anchor, -6); name = 'Báo cáo tuần ' + dstr(from) + ' – ' + dstr(to); }
-  else if (kind === 'thang'){ var d = new Date(anchor); from = XL.mkLocal(d.getFullYear(), d.getMonth() + 1, 1); name = 'Báo cáo tháng ' + (d.getMonth() + 1) + '/' + d.getFullYear() + ' (lũy kế đến ' + dstr(to) + ')'; }
-  else { from = A().ST.from; to = A().ST.to; name = 'Báo cáo kỳ ' + A().periodText(); }
-  var len = Math.round((XL.dayStart(to) - XL.dayStart(from)) / DAY) + 1;
-  return { from: from, to: to, name: name, prevFrom: XL.addDays(from, -len), prevTo: XL.addDays(from, -1), len: len };
-}
-function bundle(kind, anchor, prov){
-  var P = periodOf(kind, anchor), T = baseTools(), f = dstr(P.from), t = dstr(P.to), pv = prov || 'ALL';
-  var ex = function(n, a){ try { return clean(T[n].execute(a)); } catch(e){ return { loi: String(e && e.message || e) }; } };
-  var rk = ex('province_ranking', { from: f, to: t }), rows = (rk && rk.xep_hang) || rk.tinh || null;
-  var b = { bao_cao: P.name, loai: kind, tu_ngay: f, den_ngay: t, tinh: pv === 'ALL' ? 'Toàn quốc (34 tỉnh/thành)' : pv,
-    muc_tieu_ty_le_dung_han_pct: A().curTarget(),
-    chi_tieu: ex('kpi_summary', { from: f, to: t, province: pv }),
-    chi_tieu_ky_truoc: ex('kpi_summary', { from: dstr(P.prevFrom), to: dstr(P.prevTo), province: pv }),
-    xep_hang_tinh: rk,
-    dien_bien_theo_ngay: P.len > 1 && P.len <= 62 ? ex('daily_trend', { from: f, to: t, province: pv }) : null,
-    nguyen_nhan: ex('top_causes', { from: f, to: t, province: pv, n: 10 }),
-    thiet_bi_dau_cuoi: ex('terminal_device_stats', { from: f, to: t, province: pv })
-  };
-  if (kind === 'ky' && window.__INSIGHT){ b.canh_bao_tu_dong = window.__INSIGHT.text('alerts'); b.nhan_xet_tu_dong = window.__INSIGHT.text('notes'); }
-  return b;
-}
-function pct(v){ return v == null ? '—' : nf2.format(v) + '%'; }
-function rankRows(rk){ if (!rk) return []; var k = Object.keys(rk).filter(function(x){ return Array.isArray(rk[x]); })[0]; return k ? rk[k] : []; }
-function draftReport(b){
-  var k = (b.chi_tieu && b.chi_tieu.chi_tieu) || {}, p = (b.chi_tieu_ky_truoc && b.chi_tieu_ky_truoc.chi_tieu) || {};
-  var L = ['# ' + (b.bao_cao || 'Báo cáo XLDV Fiber'), '', '_Phạm vi: ' + b.tinh + ', từ ' + b.tu_ngay + ' đến ' + b.den_ngay + '. Mục tiêu tỷ lệ đúng hạn ' + b.muc_tieu_ty_le_dung_han_pct + '%._', '', '## 1. Tổng quan chỉ tiêu', '',
-    '| Chỉ tiêu | Kỳ này | Kỳ trước |', '|---|---|---|',
-    '| Tiếp nhận | ' + nf0.format(k.tiep_nhan || 0) + ' | ' + nf0.format(p.tiep_nhan || 0) + ' |',
-    '| Hoàn thành | ' + nf0.format(k.hoan_thanh || 0) + ' | ' + nf0.format(p.hoan_thanh || 0) + ' |',
-    '| Tỷ lệ đúng hạn | ' + pct(k.ty_le_dung_han_pct) + ' | ' + pct(p.ty_le_dung_han_pct) + ' |',
-    '| Tồn quá hạn cuối kỳ | ' + nf0.format(k.ton_qua_han || 0) + ' | ' + nf0.format(p.ton_qua_han || 0) + ' |',
-    '| Thời gian xử lý TB (giờ) | ' + (k.tg_xu_ly_tb_gio == null ? '—' : nf2.format(k.tg_xu_ly_tb_gio)) + ' | ' + (p.tg_xu_ly_tb_gio == null ? '—' : nf2.format(p.tg_xu_ly_tb_gio)) + ' |', ''];
-  var rr = rankRows(b.xep_hang_tinh).filter(function(r){ return r.rate != null || r.ty_le_pct != null; });
-  var rate = function(r){ return r.rate != null ? r.rate : r.ty_le_pct; };
-  if (rr.length){
-    L.push('## 2. Xếp hạng tỉnh/thành', '', '- Cao nhất: ' + rr.slice(0, 5).map(function(r){ return (r.prov || r.tinh) + ' ' + pct(rate(r)); }).join(', ') + '.', '- Thấp nhất: ' + rr.slice(-5).reverse().map(function(r){ return (r.prov || r.tinh) + ' ' + pct(rate(r)); }).join(', ') + '.');
-    var miss = rr.filter(function(r){ return rate(r) < b.muc_tieu_ty_le_dung_han_pct; }).length; L.push('- Số tỉnh chưa đạt mục tiêu: **' + miss + '/' + rr.length + '**.', '');
-  }
-  var nn = (b.nguyen_nhan && b.nguyen_nhan.nguyen_nhan) || [];
-  if (nn.length){ L.push('## 3. Nguyên nhân sự cố chủ yếu', ''); nn.slice(0, 5).forEach(function(x, i){ L.push((i + 1) + '. ' + x.nguyen_nhan + ' (' + (x.linh_vuc || x.nhom || '') + '): ' + nf0.format(x.so_phieu) + ' phiếu'); }); L.push(''); }
-  var tb = b.thiet_bi_dau_cuoi || {};
-  if (tb.phieu_thiet_bi_dau_cuoi != null){ L.push('## 4. Thiết bị đầu cuối', '', '- Phiếu lỗi thiết bị đầu cuối: **' + nf0.format(tb.phieu_thiet_bi_dau_cuoi) + '** trên ' + nf0.format(tb.tiep_nhan || 0) + ' phiếu tiếp nhận.'); var cl = tb.chung_loai || tb.goi_y_tu_khoa_chung_loai || []; if (cl.length) L.push('- Chủng loại/từ khóa nhiều nhất: ' + cl.slice(0, 5).map(function(x){ return x.ten + ' (' + x.so_phieu + ')'; }).join(', ') + '.'); L.push(''); }
-  L.push('## 5. Đánh giá và kiến nghị', '', '- (Bản nháp tự động: phần đánh giá, nguyên nhân sâu và kiến nghị sẽ do AI viết khi đã kết nối AI.)');
-  return L.join('\n');
-}
-window.__AI.draftReport = draftReport; window.__AI.bundle = bundle;
-
 function md(s){
   var out = [], lines = String(s || '').split(/\r?\n/), i = 0, inl = function(t){ return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\W)_([^_]+)_(?=\W|$)/g, '$1<i>$2</i>'); };
   while (i < lines.length){
@@ -3390,58 +3336,351 @@ function md(s){
 }
 window.__AI.md = md;
 
-var DOC_CSS = 'body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.45;color:#000}h2{font-size:16pt;text-align:center;margin:0 0 8pt}h3{font-size:13.5pt;margin:12pt 0 4pt}h4{font-size:13pt;margin:8pt 0 4pt}table{border-collapse:collapse;margin:6pt 0}td,th{border:1px solid #444;padding:3pt 7pt;font-size:12pt}th{background:#e8eef4}blockquote{margin:6pt 0;padding:4pt 8pt;border-left:3px solid #999;color:#444}';
-function reportHTML(title){ return '<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + DOC_CSS + '</style></head><body>' + $('aiRepOut').innerHTML + '</body></html>'; }
-function fileBase(){ return (LASTREP ? LASTREP.name : 'Bao cao XLDV Fiber').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
-function dl(name, blob){ var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 1500); }
-var LASTREP = null, RCTRL = null;
+function initChatBadge(){ var sm = document.querySelector('#chat header small'); if (sm && on()) sm.textContent = 'Dùng ' + label() + ', số liệu tổng hợp từ trang; lỗi thì tự trả lời offline'; }
+function start(){ initChatBadge(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<script>
+/* ===== Báo cáo AI theo "Mẫu báo cáo.docx": bảng, biểu đồ cố định từ số liệu; AI viết phần nhận xét, phương án, kiến nghị =====
+   Bố cục theo mẫu: 3.2.1 Kết quả xử lý (kèm biểu đồ thời gian xử lý TB theo ngày), 3.2.2 Nguyên nhân XLDV FiberVNN và phương án
+   (a nhóm nguyên nhân, b thiết bị đầu cuối, c độ chính xác dữ liệu đóng phiếu), 3.2.3 Xếp hạng 34 tỉnh, 3.2.4 Đánh giá và kiến nghị, Phụ lục biểu đồ C1–C4.
+   Định dạng Word theo mẫu: A4, Times New Roman 12, đề mục đậm màu 1F3864, tiêu đề bảng nền 1F3864 chữ trắng, số trang giữa chân trang. */
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var A = function(){ return window.__APP; };
+var nf0 = new Intl.NumberFormat('vi-VN'), nf1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), nf2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var n0 = function(v){ return v == null ? '–' : nf0.format(v); }, p1 = function(v){ return v == null ? '–' : nf1.format(v); }, p2 = function(v){ return v == null ? '–' : nf2.format(v) + '%'; }, h2 = function(v){ return v == null ? '–' : nf2.format(v); };
+var NAVY = '#1F3864';
+var SLOTS = [['TONG_QUAN', 'Nhận xét kết quả xử lý (3.2.1)'], ['NGUYEN_NHAN', 'Nhận xét và phương án theo nhóm nguyên nhân (3.2.2 a)'], ['THIET_BI', 'Nhận xét thiết bị đầu cuối và phương án (3.2.2 b)'], ['DO_CHINH_XAC', 'Nhận xét độ chính xác dữ liệu đóng phiếu (3.2.2 c)'], ['XEP_HANG', 'Nhận xét xếp hạng tỉnh/thành (3.2.3)'], ['KIEN_NGHI', 'Đánh giá chung và kiến nghị (3.2.4)']];
+var PNAME = {}; (window.__PROVINCES || []).forEach(function(p){ PNAME[p[0]] = p[1]; });
+var DAY = 864e5;
+var dstr = function(t){ return XL.fmtDate(t); };
+var dshort = function(t){ return dstr(t).slice(0, 5); };
+
+/* ---------- Số liệu ---------- */
+function tool(n, a){ var t = (window.__TOOLS || []).filter(function(x){ return x.name === n; })[0]; try { return window.__AI_TOOLS ? window.__AI_TOOLS.clean(t.execute(a)) : t.execute(a); } catch(e){ return null; } }
+function scope(from, to, prov){ var ST = A().ST, o = { dataDate: ST.dataDate, from: from, to: to, prov: prov || '*', service: ST.service, group: ST.group }; if (o.to >= o.dataDate) o.dataDate = XL.addDays(o.to, 1); return o; }
+function periodOf(kind, anchor){
+  var to = anchor, from = anchor, name;
+  if (kind === 'ngay') name = 'ngày ' + dstr(to);
+  else if (kind === 'tuan'){ from = XL.addDays(anchor, -6); name = 'tuần ' + dstr(from) + ' – ' + dstr(to); }
+  else if (kind === 'thang'){ var d = new Date(anchor); from = XL.mkLocal(d.getFullYear(), d.getMonth() + 1, 1); name = 'tháng ' + (d.getMonth() + 1) + '/' + d.getFullYear() + ' (lũy kế đến ' + dstr(to) + ')'; }
+  else { from = A().ST.from; to = A().ST.to; name = 'kỳ ' + A().periodText(); }
+  var len = Math.round((XL.dayStart(to) - XL.dayStart(from)) / DAY) + 1;
+  /* biểu đồ theo ngày: như mẫu, tối thiểu 10 ngày gần nhất */
+  var cf = len >= 10 ? from : XL.addDays(to, -9);
+  return { from: from, to: to, name: name, len: len, prevFrom: XL.addDays(from, -len), prevTo: XL.addDays(from, -1), chartFrom: cf };
+}
+var GROUPS = [
+  ['TB', 'Thiết bị đầu cuối'], ['TB_RESET', '– trong đó liên quan treo, reset/khởi động lại thiết bị'], ['TINH', 'Cáp thuê bao, tuyến quang, mạng VNPT tỉnh/TP'], ['NET', 'Mạng lõi, truy nhập (VNPT Net)'],
+  ['KH', 'Lỗi khách hàng, hỗ trợ kỹ thuật, hướng dẫn'], ['BKK', 'Bất khả kháng (điện lực, đô thị, thiên tai)'], ['ND', 'Nội dung, ứng dụng'], ['KHAC', 'Khác'], ['NONE', 'Chưa có nguyên nhân']
+];
+var RESET_RE = /treo|reset|khoi dong|khởi động|boot|tat bat|tắt bật/i;
+function groupOf(p){ if (!p.causes || !p.causes.length) return 'NONE'; var c = p.causes[0]; return XL.domainOf(c.nhom, c.nn) || 'KHAC'; }
+function brandOf(s){ var m = String(s).match(/igate|zte|huawei|nokia|dasan|tp-?link|fpt|vnpt|alcatel|gcom|tenda|mercusys|totolink|xiaomi/i); return m ? m[0].replace(/^igate$/i, 'iGate').replace(/^zte$/i, 'ZTE').replace(/^(\w)(\w*)$/, function(_, a, b){ return a.toUpperCase() + b.toLowerCase(); }) : 'Khác'; }
+function collect(kind, anchor, prov){
+  var P = periodOf(kind, anchor), f = dstr(P.from), t = dstr(P.to), pv = prov && prov !== 'ALL' ? prov : null, DS = A().DS;
+  var D = { P: P, prov: pv, phamVi: pv ? pv + ' – ' + (PNAME[pv] || pv) : 'Toàn quốc (34 tỉnh/thành)', target: A().curTarget(), tu: f, den: t };
+  D.kpi = tool('kpi_summary', { from: f, to: t, province: pv || 'ALL' });
+  D.kpiPrev = tool('kpi_summary', { from: dstr(P.prevFrom), to: dstr(P.prevTo), province: pv || 'ALL' });
+  var rk = tool('province_ranking', { from: f, to: t }); D.rank = rk ? rk.xep_hang || [] : [];
+  var rkp = tool('province_ranking', { from: dstr(P.prevFrom), to: dstr(P.prevTo) }), prevMap = {}; ((rkp && rkp.xep_hang) || []).forEach(function(r){ prevMap[r.tinh] = r.hang; }); D.rank.forEach(function(r){ r.hang_truoc = prevMap[r.tinh] || null; });
+  /* nhóm nguyên nhân theo tỉnh, đếm theo phiếu (nguyên nhân đầu tiên của phiếu) */
+  var r = XL.compute(DS, scope(P.from, P.to, '*')); if (r.error) throw new Error(r.error);
+  var cols = pv ? [pv] : ['HNI', 'HCM', 'DNG'], all = r.total.received;
+  var count = function(list){ var o = { _n: list.length }; GROUPS.forEach(function(g){ o[g[0]] = 0; }); list.forEach(function(p){ var g = groupOf(p); o[g] = (o[g] || 0) + 1; if (g === 'TB' && p.causes.some(function(c){ return RESET_RE.test(c.nn || ''); })) o.TB_RESET++; }); return o; };
+  D.causeCols = cols.map(function(c){ return { code: c, cnt: count(all.filter(function(p){ return p.prov === c; })) }; });
+  D.causeCols.push({ code: pv ? 'Toàn quốc' : 'Toàn quốc', cnt: count(all) });
+  /* thiết bị đầu cuối */
+  var tb = tool('terminal_device_stats', { from: f, to: t, province: pv || 'ALL' }) || {};
+  D.tb = tb;
+  /* độ chính xác dữ liệu đóng phiếu, trên phiếu hoàn thành trong kỳ */
+  var done = r.total.completed.filter(function(p){ return !pv || p.prov === pv; });
+  var noCause = done.filter(function(p){ return !p.causes || !p.causes.length; }).length;
+  var vague = done.filter(function(p){ return p.causes && p.causes.length && p.causes.every(function(c){ return /khác|khac/i.test(c.nn || '') ; }); }).length;
+  var byP = function(fn){ var o = {}; cols.forEach(function(c){ o[c] = done.filter(function(p){ return p.prov === c && fn(p); }).length; }); return o; };
+  D.acc = { done: done.length, cols: cols, rows: [
+    ['Đóng phiếu không có nguyên nhân', '–', byP(function(p){ return !p.causes || !p.causes.length; }), noCause],
+    ['Nguyên nhân chi tiết không rõ ràng', 'Nguyên nhân dạng “khác …”', byP(function(p){ return p.causes && p.causes.length && p.causes.every(function(c){ return /khác|khac/i.test(c.nn || ''); }); }), vague]
+  ] };
+  /* diễn biến theo ngày cho biểu đồ */
+  var cf = dstr(P.chartFrom), lines = pv ? [['Toàn quốc', 'ALL'], [pv, pv]] : [['Toàn quốc', 'ALL'], ['HNI', 'HNI'], ['HCM', 'HCM'], ['DNG', 'DNG']];
+  D.daily = lines.map(function(l){ var d = tool('daily_trend', { from: cf, to: t, province: l[1] }); return { name: l[0], rows: d ? d.ngay : [] }; });
+  D.alerts = kind === 'ky' && window.__INSIGHT ? window.__INSIGHT.text('alerts') : '';
+  return D;
+}
+
+/* ---------- Bảng ---------- */
+function tbl(head, rows, opt){ opt = opt || {}; return '<table class="rt-t"' + (opt.cols ? ' data-cols="' + opt.cols.join(',') + '"' : '') + '><tr>' + head.map(function(h){ return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>' + rows.map(function(r){ return '<tr' + (r.total ? ' class="tot"' : '') + '>' + r.map(function(c, i){ return '<td' + (i < (opt.left || 1) ? ' class="l"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'; }
+function kpiTable(D){
+  var k = (D.kpi && D.kpi.chi_tieu) || {}, p = (D.kpiPrev && D.kpiPrev.chi_tieu) || {};
+  var d = function(a, b, f){ if (a == null || b == null) return '–'; var x = a - b; return (x > 0 ? '+' : '') + f(x); };
+  return tbl(['Chỉ tiêu', 'Kỳ báo cáo', 'Kỳ trước', 'Tăng/giảm'], [
+    ['Phiếu tiếp nhận', n0(k.tiep_nhan), n0(p.tiep_nhan), d(k.tiep_nhan, p.tiep_nhan, nf0.format)],
+    ['Phiếu hoàn thành', n0(k.hoan_thanh), n0(p.hoan_thanh), d(k.hoan_thanh, p.hoan_thanh, nf0.format)],
+    ['Tỷ lệ xử lý đúng hạn (%)', p2(k.ty_le_dung_han_pct), p2(p.ty_le_dung_han_pct), d(k.ty_le_dung_han_pct, p.ty_le_dung_han_pct, function(x){ return nf2.format(x) + ' điểm'; })],
+    ['Mục tiêu tỷ lệ đúng hạn (%)', '> ' + nf2.format(D.target) + '%', '', ''],
+    ['Tồn cuối kỳ', n0(k.ton_cuoi_ky), n0(p.ton_cuoi_ky), d(k.ton_cuoi_ky, p.ton_cuoi_ky, nf0.format)],
+    ['– trong đó tồn quá hạn', n0(k.ton_qua_han), n0(p.ton_qua_han), d(k.ton_qua_han, p.ton_qua_han, nf0.format)],
+    ['Thời gian xử lý TB (giờ)', h2(k.tg_xu_ly_tb_gio), h2(p.tg_xu_ly_tb_gio), d(k.tg_xu_ly_tb_gio, p.tg_xu_ly_tb_gio, nf2.format)]
+  ], { cols: [3900, 2100, 2100, 2100] });
+}
+function causeTable(D){
+  var head = ['Nhóm nguyên nhân']; D.causeCols.forEach(function(c){ head.push(c.code + ' (SL)', c.code + ' (%)'); });
+  var rows = GROUPS.filter(function(g){ return D.causeCols.some(function(c){ return c.cnt[g[0]]; }) || g[0] === 'TB' || g[0] === 'NONE'; }).map(function(g){ var r = [g[1]]; D.causeCols.forEach(function(c){ var v = c.cnt[g[0]] || 0; r.push(n0(v), c.cnt._n ? p1(100 * v / c.cnt._n) : '–'); }); return r; });
+  var tot = ['Tổng cộng']; D.causeCols.forEach(function(c){ tot.push(n0(c.cnt._n), c.cnt._n ? '100' : '–'); }); tot.total = true; rows.push(tot);
+  return tbl(head, rows);
+}
+function tbTable(D){
+  var tb = D.tb, n = tb.phieu_thiet_bi_dau_cuoi || 0;
+  if (tb.chung_loai && tb.chung_loai.length){
+    var rows = tb.chung_loai.map(function(x){ return [brandOf(x.ten), x.ten, n0(x.so_phieu), n ? p1(100 * x.so_phieu / n) + '%' : '–']; }).sort(function(a, b){ return a[0].localeCompare(b[0]); });
+    var t = ['Tổng cộng', '', n0(n), '100%']; t.total = true; rows.push(t);
+    return { html: tbl(['Hãng', 'Chủng loại', 'Số phiếu sự cố', '% trên phiếu lỗi thiết bị'], rows, { left: 2, cols: [1800, 3600, 2400, 2400] }), byType: true };
+  }
+  var r2 = (tb.nguyen_nhan || []).map(function(x){ return [x.ten, n0(x.so_phieu), n ? p1(100 * x.so_phieu / n) + '%' : '–']; });
+  var t2 = ['Tổng phiếu lỗi thiết bị đầu cuối', n0(n), '100%']; t2.total = true; r2.push(t2);
+  return { html: tbl(['Nguyên nhân thiết bị đầu cuối', 'Số phiếu sự cố', '% trên phiếu lỗi thiết bị'], r2, { cols: [5600, 2300, 2300] }), byType: false };
+}
+function accTable(D){
+  var a = D.acc, head = ['Loại sai lệch', 'Ví dụ'].concat(a.cols).concat(['Tổng (SL; %)']);
+  var rows = a.rows.map(function(r){ return [r[0], r[1]].concat(a.cols.map(function(c){ return n0(r[2][c]); })).concat([n0(r[3]) + ' (' + (a.done ? p1(100 * r[3] / a.done) : '0') + '%)']); });
+  rows.push(['Nhóm nguyên nhân không khớp ghi chú hoàn công', 'Ghi “reset”, “tắt bật” nhưng nhóm nguyên nhân khác'].concat(a.cols.map(function(){ return '–'; })).concat(['Cần dữ liệu ghi chú (dữ liệu web đã ẩn)']));
+  return tbl(head, rows, { left: 2 });
+}
+function rankTable(D){
+  var rows = D.rank.map(function(r){ var mv = r.hang_truoc ? (r.hang_truoc - r.hang) : null; return [String(r.hang), r.tinh + ' – ' + (r.ten || PNAME[r.tinh] || ''), p2(r.ty_le_pct), n0(r.dat) + '/' + n0(r.mau_so), n0(r.ton_qua_han), h2(r.tg_tb_gio), r.hang_truoc ? r.hang_truoc + (mv ? (mv > 0 ? ' (↑' + mv + ')' : ' (↓' + (-mv) + ')') : ' (=)') : '–', r.dat_muc_tieu ? 'Đạt' : 'Chưa đạt']; });
+  return tbl(['Hạng', 'Tỉnh/thành', 'Tỷ lệ đúng hạn', 'Đạt/Mẫu số', 'Tồn quá hạn', 'TG xử lý TB (giờ)', 'Hạng kỳ trước', 'Mục tiêu'], rows, { left: 2, cols: [650, 2350, 1150, 1750, 950, 1050, 1300, 1000] });
+}
+
+/* ---------- Biểu đồ (ảnh PNG để nhúng Word) ---------- */
+var COLORS = ['#1F3864', '#2E75D6', '#13A27A', '#ED7D31', '#B42318', '#7F56D9', '#8A8A8A', '#C9A227', '#5B9BD5'];
+var labelPlugin = { id: 'rtLabels', afterDatasetsDraw: function(ch){ var o = ch.options.plugins.rtLabels; if (!o) return; var c = ch.ctx; c.save(); c.font = '600 20px Arial'; c.textAlign = 'center';
+  ch.data.datasets.forEach(function(ds, i){ var m = ch.getDatasetMeta(i); if (m.hidden || ds.rtNoLabel) return; m.data.forEach(function(el, j){ var v = ds.data[j]; if (v == null || (o.min && v < o.min)) return; c.fillStyle = o.inside ? '#fff' : ds.borderColor || '#333'; var s = o.fmt === 'n0' ? nf0.format(v) : o.fmt === 'pct' ? Math.round(v) + '%' : nf1.format(v); var pp = el.tooltipPosition(); if (o.inside){ var x = (el.x + el.base) / 2; c.fillText(s, x, pp.y + 7); } else if (o.right){ c.textAlign = 'left'; c.fillText(s, el.x + 6, pp.y + 7); c.textAlign = 'center'; } else c.fillText(s, pp.x, pp.y - 12); }); }); c.restore(); } };
+function chartPNG(cfgc, w, h){
+  var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.style.cssText = 'position:fixed;left:-99999px;top:0;width:' + w + 'px;height:' + h + 'px'; document.body.appendChild(cv);
+  cfgc.options = Object.assign({ responsive: false, animation: false, devicePixelRatio: 1, layout: { padding: { top: 16, right: 40, left: 8 } } }, cfgc.options || {});
+  cfgc.plugins = (cfgc.plugins || []).concat([labelPlugin, { id: 'bg', beforeDraw: function(ch){ var c = ch.ctx; c.save(); c.fillStyle = '#fff'; c.fillRect(0, 0, ch.width, ch.height); c.restore(); } }]);
+  var ch = new Chart(cv.getContext('2d'), cfgc), url = cv.toDataURL('image/png'); ch.destroy(); cv.remove(); return url;
+}
+var FONT = { family: 'Arial', size: 22 };
+function baseOpts(title, yTitle){ return { plugins: { legend: { position: 'bottom', labels: { font: FONT, boxWidth: 28 } }, title: { display: true, text: title, align: 'start', color: NAVY, font: { family: 'Arial', size: 24, weight: '700' } } }, scales: { x: { ticks: { font: FONT } }, y: { beginAtZero: true, title: { display: !!yTitle, text: yTitle, font: FONT }, ticks: { font: FONT } } } }; }
+function lineChart(D, key, title, yTitle){
+  var labels = D.daily[0].rows.map(function(r){ return r.ngay.slice(0, 5); });
+  var ds = D.daily.map(function(s, i){ var m = {}; s.rows.forEach(function(r){ m[r.ngay.slice(0, 5)] = r[key]; }); return { label: s.name, data: labels.map(function(l){ return m[l] == null ? null : +m[l]; }), borderColor: COLORS[i], backgroundColor: COLORS[i], borderWidth: i ? 3 : 4, pointRadius: 5, spanGaps: true }; });
+  var o = baseOpts(title, yTitle); o.plugins.rtLabels = { fmt: 'n1' };
+  if (key === 'ty_le_dung_han_pct'){ ds.push({ label: 'Mục tiêu ' + D.target + '%', data: labels.map(function(){ return D.target; }), borderColor: '#B42318', borderDash: [10, 8], borderWidth: 2, pointRadius: 0, backgroundColor: '#B42318', rtNoLabel: true }); }
+  return chartPNG({ type: 'line', data: { labels: labels, datasets: ds }, options: o }, 1700, 720);
+}
+function causeChart(D){
+  var gs = GROUPS.filter(function(g){ return g[0] !== 'TB_RESET' && D.causeCols.some(function(c){ return c.cnt[g[0]]; }); });
+  var ds = gs.map(function(g, i){ return { label: g[1], data: D.causeCols.map(function(c){ return c.cnt._n ? +(100 * (c.cnt[g[0]] || 0) / c.cnt._n).toFixed(1) : 0; }), backgroundColor: COLORS[(i + 4) % COLORS.length] }; });
+  var o = baseOpts('Cơ cấu nhóm nguyên nhân XLDV-Fiber ' + D.P.name + ' (%)'); o.indexAxis = 'y'; o.scales = { x: { stacked: true, max: 100, ticks: { font: FONT } }, y: { stacked: true, ticks: { font: FONT } } }; o.plugins.rtLabels = { inside: true, min: 6, fmt: 'pct' };
+  return chartPNG({ type: 'bar', data: { labels: D.causeCols.map(function(c){ return c.code; }), datasets: ds }, options: o }, 1700, 140 + 110 * D.causeCols.length + 120);
+}
+function tbChart(D){
+  var tb = D.tb, list = (tb.chung_loai && tb.chung_loai.length ? tb.chung_loai : tb.nguyen_nhan || []).slice(0, 12);
+  if (!list.length) return null;
+  var o = baseOpts((tb.chung_loai && tb.chung_loai.length ? 'Số phiếu sự cố theo chủng loại thiết bị đầu cuối' : 'Số phiếu lỗi thiết bị đầu cuối theo nguyên nhân') + ', ' + D.P.name); o.indexAxis = 'y'; o.plugins.legend = { display: false }; o.plugins.rtLabels = { right: true, fmt: 'n0' };
+  o.scales = { x: { beginAtZero: true, ticks: { font: FONT } }, y: { ticks: { font: FONT, callback: function(v){ var s = this.getLabelForValue(v); return s.length > 48 ? s.slice(0, 46) + '…' : s; } } } };
+  return chartPNG({ type: 'bar', data: { labels: list.map(function(x){ return x.ten; }), datasets: [{ data: list.map(function(x){ return x.so_phieu; }), backgroundColor: '#2E75D6' }] }, options: o }, 1700, 160 + 62 * list.length);
+}
+function rankChart(D){
+  if (!D.rank.length) return null;
+  var o = baseOpts('Tỷ lệ XLDV-Fiber đúng hạn 34 tỉnh/thành, ' + D.P.name + ' (%)'); o.plugins.legend = { display: false }; o.plugins.rtLabels = { fmt: 'n1' };
+  o.scales = { x: { ticks: { font: { family: 'Arial', size: 17 }, maxRotation: 90, minRotation: 90 } }, y: { beginAtZero: false, suggestedMin: Math.max(0, Math.min.apply(null, D.rank.map(function(r){ return r.ty_le_pct || 0; })) - 5), max: 100, ticks: { font: FONT } } };
+  var ds = [{ data: D.rank.map(function(r){ return r.ty_le_pct; }), backgroundColor: D.rank.map(function(r){ return r.dat_muc_tieu ? '#13A27A' : '#B42318'; }) }, { type: 'line', data: D.rank.map(function(){ return D.target; }), borderColor: '#1F3864', borderDash: [10, 8], borderWidth: 2, pointRadius: 0, rtNoLabel: true }];
+  return chartPNG({ type: 'bar', data: { labels: D.rank.map(function(r){ return r.tinh; }), datasets: ds }, options: o }, 1700, 760);
+}
+
+/* ---------- Nhận xét: bản nháp tự động (khi chưa có AI) ---------- */
+function draftSlots(D){
+  var k = (D.kpi && D.kpi.chi_tieu) || {}, p = (D.kpiPrev && D.kpiPrev.chi_tieu) || {}, S = {};
+  var dd = function(a, b){ return a == null || b == null ? '' : (a >= b ? 'tăng ' : 'giảm ') + nf2.format(Math.abs(a - b)); };
+  S.TONG_QUAN = '- Tỷ lệ xử lý đúng hạn ' + D.phamVi + ' ' + D.P.name + ' đạt **' + p2(k.ty_le_dung_han_pct) + '**' + (p.ty_le_dung_han_pct != null ? ' (' + dd(k.ty_le_dung_han_pct, p.ty_le_dung_han_pct) + ' điểm so với kỳ trước)' : '') + ', ' + (k.ty_le_dung_han_pct != null && k.ty_le_dung_han_pct > D.target ? 'đạt' : 'chưa đạt') + ' mục tiêu > ' + D.target + '%.\n- Tiếp nhận ' + n0(k.tiep_nhan) + ' phiếu, hoàn thành ' + n0(k.hoan_thanh) + ' phiếu; tồn cuối kỳ ' + n0(k.ton_cuoi_ky) + ', trong đó quá hạn ' + n0(k.ton_qua_han) + '.\n- Thời gian xử lý trung bình ' + h2(k.tg_xu_ly_tb_gio) + ' giờ' + (p.tg_xu_ly_tb_gio != null ? ' (' + dd(k.tg_xu_ly_tb_gio, p.tg_xu_ly_tb_gio) + ' giờ so với kỳ trước)' : '') + '.';
+  var tot = D.causeCols[D.causeCols.length - 1].cnt, top = GROUPS.filter(function(g){ return g[0] !== 'TB_RESET' && g[0] !== 'NONE'; }).map(function(g){ return [g[1], tot[g[0]] || 0]; }).sort(function(a, b){ return b[1] - a[1]; });
+  S.NGUYEN_NHAN = '- Nhóm nguyên nhân chiếm tỷ trọng cao nhất: ' + top.slice(0, 3).map(function(x){ return x[0].toLowerCase() + ' ' + (tot._n ? p1(100 * x[1] / tot._n) : '0') + '%'; }).join('; ') + '.\n- Phương án: (bản nháp tự động, phần phương án sẽ do AI đề xuất khi bật AI).';
+  var tb = D.tb, tl = (tb.chung_loai && tb.chung_loai.length ? tb.chung_loai : tb.nguyen_nhan) || [];
+  S.THIET_BI = '- Phiếu lỗi thiết bị đầu cuối: **' + n0(tb.phieu_thiet_bi_dau_cuoi) + '** trên ' + n0(tb.tiep_nhan) + ' phiếu tiếp nhận (' + (tb.tiep_nhan ? p1(100 * tb.phieu_thiet_bi_dau_cuoi / tb.tiep_nhan) : '0') + '%).' + (tl.length ? '\n- Nhiều nhất: ' + tl.slice(0, 3).map(function(x){ return x.ten + ' (' + n0(x.so_phieu) + ')'; }).join(', ') + '.' : '') + (tb.chung_loai && tb.chung_loai.length ? '' : '\n- Dữ liệu chưa có cột Chủng loại thiết bị nên chưa thống kê được theo hãng/chủng loại; bổ sung cột R trong form nhập liệu.');
+  S.DO_CHINH_XAC = '- Trong ' + n0(D.acc.done) + ' phiếu hoàn thành: ' + n0(D.acc.rows[0][3]) + ' phiếu đóng không có nguyên nhân, ' + n0(D.acc.rows[1][3]) + ' phiếu chỉ ghi nguyên nhân dạng “khác”.';
+  var miss = D.rank.filter(function(r){ return !r.dat_muc_tieu; });
+  S.XEP_HANG = D.rank.length ? '- Dẫn đầu: ' + D.rank.slice(0, 3).map(function(r){ return r.tinh + ' ' + p2(r.ty_le_pct); }).join(', ') + '. Thấp nhất: ' + D.rank.slice(-3).reverse().map(function(r){ return r.tinh + ' ' + p2(r.ty_le_pct); }).join(', ') + '.\n- Số tỉnh chưa đạt mục tiêu: **' + miss.length + '/' + D.rank.length + '**.' : '- Không có số liệu xếp hạng.';
+  S.KIEN_NGHI = '- (Bản nháp tự động: phần đánh giá chung và kiến nghị sẽ do AI viết khi bật AI.)';
+  return S;
+}
+function parseSlots(text){
+  var S = {}, cur = null, buf = [];
+  String(text || '').split(/\r?\n/).forEach(function(l){ var m = l.match(/^\s*@@\s*([A-Z_]+)\s*$/); if (m){ if (cur) S[cur] = buf.join('\n').trim(); cur = m[1]; buf = []; } else if (cur) buf.push(l); });
+  if (cur) S[cur] = buf.join('\n').trim();
+  return S;
+}
+function aiPrompt(D, extra){
+  var c = window.__AI ? window.__AI.cfg() : {};
+  var data = { bao_cao: D.P.name, pham_vi: D.phamVi, tu: D.tu, den: D.den, muc_tieu_pct: D.target, chi_tieu: D.kpi, chi_tieu_ky_truoc: D.kpiPrev,
+    nhom_nguyen_nhan_theo_tinh: D.causeCols.map(function(c){ var o = { don_vi: c.code, tong_phieu: c.cnt._n }; GROUPS.forEach(function(g){ o[g[1]] = c.cnt[g[0]] || 0; }); return o; }),
+    thiet_bi_dau_cuoi: D.tb, do_chinh_xac: { phieu_hoan_thanh: D.acc.done, khong_nguyen_nhan: D.acc.rows[0][3], nguyen_nhan_khac_chung_chung: D.acc.rows[1][3] },
+    xep_hang: D.rank.map(function(r){ return { hang: r.hang, hang_ky_truoc: r.hang_truoc, tinh: r.tinh, ty_le_pct: r.ty_le_pct, dat: r.dat, mau_so: r.mau_so, ton_qua_han: r.ton_qua_han, tg_tb_gio: r.tg_tb_gio, dat_muc_tieu: r.dat_muc_tieu }; }),
+    dien_bien_theo_ngay: D.daily.map(function(s){ return { don_vi: s.name, ngay: s.rows.map(function(r){ return { ngay: r.ngay, ty_le_pct: r.ty_le_dung_han_pct, tg_tb_gio: r.tg_xu_ly_tb_gio, tiep_nhan: r.tiep_nhan, ton_qua_han: r.ton_qua_han }; }) }; }),
+    canh_bao_tu_dong: D.alerts || undefined };
+  return 'Viết phần nhận xét cho báo cáo XLDV-Fiber ' + D.P.name + ', phạm vi ' + D.phamVi + '. Các bảng và biểu đồ đã có sẵn trong báo cáo, bạn chỉ viết lời nhận xét.\n'
+    + 'Trả lời đúng 6 phần, mỗi phần bắt đầu bằng một dòng riêng là mã phần, theo thứ tự:\n' + SLOTS.map(function(s){ return '@@' + s[0] + '  (' + s[1] + ')'; }).join('\n')
+    + '\nMỗi phần 2–5 gạch đầu dòng ngắn, văn phong báo cáo hành chính VNPT, nêu số liệu cụ thể (dùng đúng số trong DỮ LIỆU, không tự đặt số), so sánh kỳ trước, chỉ ra tỉnh/nhóm nguyên nhân bất thường. Phần NGUYEN_NHAN và THIET_BI có ý “Phương án:” cụ thể. Phần KIEN_NGHI nêu kiến nghị giao việc rõ đơn vị. Dùng **đậm** cho số quan trọng, không dùng tiêu đề #.'
+    + (c.reportExtra ? '\nYêu cầu chung: ' + c.reportExtra : '') + (extra ? '\nYêu cầu thêm của người dùng: ' + extra : '') + '\n\nDỮ LIỆU:' + JSON.stringify(data);
+}
+
+/* ---------- Dựng báo cáo (HTML xem trước, cũng là nguồn xuất Word/PDF) ---------- */
+function slot(S, k){ return '<div class="rt-slot" data-slot="' + k + '">' + window.__AI.md(S[k] || '') + '</div>'; }
+function img(url, cap){ return url ? '<p class="rt-cap">' + esc(cap) + '</p><p class="rt-img"><img src="' + url + '" alt="' + esc(cap) + '"></p>' : ''; }
+function build(D, S, by){
+  var tbt = tbTable(D), c1 = null, cR = null, cC = null, cT = null, cTG = null;
+  try { cTG = lineChart(D, 'tg_xu_ly_tb_gio', 'Fiber – thời gian xử lý TB theo ngày ' + dshort(D.P.chartFrom) + '–' + dstr(D.P.to), 'Giờ'); } catch(e){ console.error(e); }
+  try { c1 = lineChart(D, 'ty_le_dung_han_pct', 'Tỷ lệ XLDV-Fiber đúng hạn theo ngày ' + dshort(D.P.chartFrom) + '–' + dstr(D.P.to) + ' (%)', '%'); } catch(e){ console.error(e); }
+  try { cC = causeChart(D); } catch(e){ console.error(e); }
+  try { cT = tbChart(D); } catch(e){ console.error(e); }
+  try { cR = D.prov ? null : rankChart(D); } catch(e){ console.error(e); }
+  var h = '';
+  h += '<h2 class="rt-title">BÁO CÁO XỬ LÝ DỊCH VỤ FIBER (XLDV-FIBER)<br>' + esc(D.P.name.toUpperCase()) + '</h2>';
+  h += '<p class="rt-sub">Phạm vi: ' + esc(D.phamVi) + ' · Từ ' + esc(D.tu) + ' đến ' + esc(D.den) + ' · ' + esc(by) + '</p>';
+  h += '<h3>3.2.1. Kết quả xử lý dịch vụ XLDV-Fiber</h3>' + kpiTable(D) + slot(S, 'TONG_QUAN');
+  h += '<p class="rt-b">– Thời gian xử lý trung bình (không tính hẹn) XLDV-Fiber theo ngày</p>' + (cTG ? '<p class="rt-img"><img src="' + cTG + '" alt="Thời gian xử lý TB theo ngày"></p>' : '');
+  h += '<h3>3.2.2. Nguyên nhân XLDV FiberVNN và phương án</h3>';
+  h += '<p class="rt-i">a) Theo nhóm nguyên nhân (phiếu tiếp nhận ' + esc(D.P.name) + ')</p>' + causeTable(D) + slot(S, 'NGUYEN_NHAN');
+  h += '<p class="rt-i">b) Thiết bị đầu cuối (phiếu tiếp nhận ' + esc(D.P.name) + ', ' + esc(D.prov ? D.phamVi : 'toàn quốc') + (tbt.byType ? ', sắp xếp theo hãng' : ', theo nguyên nhân') + ')</p>' + tbt.html + slot(S, 'THIET_BI');
+  h += '<p class="rt-i">c) Độ chính xác dữ liệu đóng phiếu (phiếu hoàn thành ' + esc(D.P.name) + ')</p>' + accTable(D) + slot(S, 'DO_CHINH_XAC');
+  h += '<h3>3.2.3. Xếp hạng tỷ lệ XLDV-Fiber đúng hạn 34 tỉnh/thành</h3>' + (D.rank.length ? rankTable(D) : '<p>Không có số liệu.</p>') + slot(S, 'XEP_HANG');
+  h += '<h3>3.2.4. Đánh giá chung và kiến nghị</h3>' + slot(S, 'KIEN_NGHI');
+  h += '<h3>Phụ lục biểu đồ</h3>';
+  h += img(c1, 'C1. Tỷ lệ XLDV-Fiber đúng hạn theo ngày (' + dshort(D.P.chartFrom) + '–' + dshort(D.P.to) + ')');
+  h += img(cC, 'C2. Cơ cấu nhóm nguyên nhân XLDV-Fiber ' + D.P.name + ' theo tỉnh');
+  h += img(cT, 'C3. Lỗi thiết bị đầu cuối ' + (D.tb.chung_loai && D.tb.chung_loai.length ? 'theo chủng loại' : 'theo nguyên nhân') + ', ' + D.P.name);
+  h += img(cR, 'C4. Tỷ lệ XLDV-Fiber đúng hạn 34 tỉnh/thành, ' + D.P.name + ' (đỏ: chưa đạt mục tiêu)');
+  return h;
+}
+
+/* ---------- Xuất Word (.docx) theo định dạng mẫu ---------- */
+function xe(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function runs(node, base){
+  var out = [];
+  (function walk(n, st){
+    if (n.nodeType === 3){ var t = n.nodeValue.replace(/\s+/g, ' '); if (t) out.push({ t: t, b: st.b, i: st.i }); return; }
+    if (n.nodeType !== 1) return; var tg = n.tagName; if (tg === 'BR'){ out.push({ br: 1 }); return; }
+    var s2 = { b: st.b || tg === 'B' || tg === 'STRONG', i: st.i || tg === 'I' || tg === 'EM' };
+    n.childNodes.forEach(function(c){ walk(c, s2); });
+  })(node, base || {});
+  return out;
+}
+function rXml(r, o){ o = o || {}; if (r.br) return '<w:r><w:br/></w:r>'; var pr = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' + (r.b || o.b ? '<w:b/>' : '') + (r.i || o.i ? '<w:i/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') + '<w:sz w:val="' + (o.sz || 24) + '"/><w:szCs w:val="' + (o.sz || 24) + '"/></w:rPr>'; return '<w:r>' + pr + '<w:t xml:space="preserve">' + xe(r.t) + '</w:t></w:r>'; }
+function pXml(rs, o){ o = o || {}; var ppr = '<w:pPr><w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after == null ? 60 : o.after) + '" w:line="' + (o.line || 276) + '" w:lineRule="auto"/>' + (o.ind ? '<w:ind w:left="' + o.ind + '" w:hanging="' + (o.hang || 0) + '"/>' : '') + '<w:jc w:val="' + (o.jc || 'both') + '"/>' + (o.keep ? '<w:keepNext/>' : '') + '</w:pPr>'; return '<w:p>' + ppr + rs.map(function(r){ return rXml(r, o); }).join('') + '</w:p>'; }
+function cellXml(td, isHead, left, w, tot){
+  var rs = runs(td); if (!rs.length) rs = [{ t: '' }];
+  return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (isHead ? '<w:shd w:val="clear" w:color="000000" w:fill="1F3864"/>' : '') + '<w:vAlign w:val="center"/></w:tcPr>' + pXml(rs, { sz: 20, b: isHead || tot, color: isHead ? 'FFFFFF' : null, jc: isHead || !left ? 'center' : 'left', after: 0, line: 240 }) + '</w:tc>';
+}
+function tblXml(t){
+  var rows = Array.prototype.slice.call(t.rows), nc = rows[0].cells.length, total = 10206 /* 18 cm */, lefts = 0;
+  rows.slice(1).forEach(function(r){ var k = 0; Array.prototype.forEach.call(r.cells, function(c, i){ if (c.classList.contains('l')) k = Math.max(k, i + 1); }); lefts = Math.max(lefts, k); });
+  var ws = []; for (var i = 0; i < nc; i++) ws.push(i < lefts ? (lefts === 1 ? 3000 : (i === 0 && nc > 6 ? 700 : 2400)) : 0);
+  var fixed = ws.reduce(function(a, b){ return a + b; }, 0), rest = Math.max(600, Math.floor((total - fixed) / Math.max(1, nc - lefts))); ws = ws.map(function(x){ return x || rest; });
+  var dc = (t.getAttribute('data-cols') || '').split(',').map(Number).filter(function(x){ return x > 0; }); if (dc.length === nc) ws = dc;
+  var b = '<w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="auto"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="auto"/>';
+  return '<w:tbl><w:tblPr><w:tblW w:w="' + ws.reduce(function(a, c){ return a + c; }, 0) + '" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>' + b + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + ws.map(function(w){ return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>'
+    + rows.map(function(r, ri){ var tot = r.classList.contains('tot'); return '<w:tr>' + (ri === 0 ? '<w:trPr><w:tblHeader/></w:trPr>' : '') + Array.prototype.map.call(r.cells, function(c, ci){ return cellXml(c, ri === 0, c.classList.contains('l'), ws[ci], tot); }).join('') + '</w:tr>'; }).join('') + '</w:tbl>' + pXml([{ t: '' }], { after: 0, line: 240 });
+}
+function b64bytes(url){ var s = atob(url.split(',')[1]), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function docx(root, title){
+  var body = [], media = [], id = 0;
+  var imgXml = function(im){
+    var url = im.getAttribute('src'); if (!/^data:image\/png/.test(url)) return '';
+    id++; var rid = 'rImg' + id, name = 'image' + id + '.png'; media.push({ name: name, rid: rid, data: b64bytes(url) });
+    var cx = 6480000, cy = Math.round(cx * (im.naturalHeight || 720) / (im.naturalWidth || 1700)); /* rộng 18 cm */
+    return '<w:p><w:pPr><w:spacing w:after="60"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + id + '" name="Bieu do ' + id + '"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="' + id + '" name="' + name + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+  };
+  (function walk(par){ Array.prototype.forEach.call(par.children, function(el){
+    var tg = el.tagName, cl = el.classList;
+    if (tg === 'DIV'){ walk(el); return; }
+    if (tg === 'H2'){ body.push(pXml(runs(el), { b: 1, sz: 28, jc: 'center', color: '1F3864', after: 60 })); return; }
+    if (tg === 'H3' || tg === 'H4'){ body.push(pXml(runs(el), { b: 1, sz: 23, jc: 'left', color: '1F3864', before: 160, after: 60, keep: 1 })); return; }
+    if (tg === 'TABLE'){ body.push(tblXml(el)); return; }
+    if (tg === 'UL' || tg === 'OL'){ Array.prototype.forEach.call(el.children, function(li, i){ body.push(pXml([{ t: (tg === 'OL' ? (i + 1) + '. ' : '– ') }].concat(runs(li)), { ind: 284, hang: 284 })); }); return; }
+    if (tg === 'P' && cl.contains('rt-img')){ var im = el.querySelector('img'); if (im) body.push(imgXml(im)); return; }
+    if (tg === 'P' || tg === 'BLOCKQUOTE'){
+      if (cl.contains('rt-sub')) { body.push(pXml(runs(el), { i: 1, jc: 'center', sz: 22, after: 120 })); return; }
+      if (cl.contains('rt-cap')) { body.push(pXml(runs(el), { b: 1, before: 120, keep: 1 })); return; }
+      body.push(pXml(runs(el), { b: cl.contains('rt-b'), i: cl.contains('rt-i') || tg === 'BLOCKQUOTE', keep: cl.contains('rt-b') || cl.contains('rt-i') })); return;
+    }
+  }); })(root);
+  var NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  var sect = '<w:sectPr><w:footerReference w:type="default" r:id="rFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
+  var doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + body.join('') + sect + '</w:body></w:document>';
+  var ftr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:instrText>PAGE</w:instrText></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+  var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="vi-VN"/></w:rPr></w:rPrDefault><w:pPrDefault/></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
+  var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
+  var drels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rSty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rFtr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' + media.map(function(m){ return '<Relationship Id="' + m.rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + m.name + '"/>'; }).join('') + '</Relationships>';
+  var core = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + xe(title) + '</dc:title><dc:creator>Dashboard XLDV-Fiber</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + new Date().toISOString().replace(/\.\d+Z$/, 'Z') + '</dcterms:created></cp:coreProperties>';
+  var enc = function(s){ return new TextEncoder().encode(s); };
+  var CFB = XLSX.CFB, z = CFB.utils.cfb_new();
+  [['[Content_Types].xml', ct], ['_rels/.rels', rels], ['docProps/core.xml', core], ['word/document.xml', doc], ['word/styles.xml', styles], ['word/footer1.xml', ftr], ['word/_rels/document.xml.rels', drels]].forEach(function(f){ CFB.utils.cfb_add(z, f[0], enc(f[1])); });
+  media.forEach(function(m){ CFB.utils.cfb_add(z, 'word/media/' + m.name, m.data); });
+  var out = CFB.write(z, { fileType: 'zip', type: 'array', compression: true });
+  return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+window.__REPORT_DOCX = docx;
+
+/* ---------- Giao diện ---------- */
+var PRINT_CSS = '@page{size:A4;margin:1.76cm 1.76cm 1.76cm 2cm}body{font-family:"Times New Roman",serif;font-size:12pt;line-height:1.4;color:#000}h2{font-size:14pt;text-align:center;color:#1F3864;margin:0 0 4pt}h3{font-size:11.5pt;color:#1F3864;margin:10pt 0 4pt;page-break-after:avoid}.rt-sub{text-align:center;font-style:italic;font-size:11pt}.rt-i{font-style:italic;margin:6pt 0 3pt}.rt-b,.rt-cap{font-weight:700;margin:6pt 0 3pt}p,li{text-align:justify;margin:2pt 0}ul,ol{margin:2pt 0 4pt;padding-left:16pt}table{border-collapse:collapse;width:100%;margin:3pt 0 6pt;page-break-inside:auto}th{background:#1F3864;color:#fff;font-weight:700}th,td{border:1px solid #000;padding:2pt 4pt;font-size:10pt;text-align:center}td.l{text-align:left}tr.tot td{font-weight:700}.rt-img{text-align:center}.rt-img img{max-width:100%}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+var LAST = null;
 function setMsg(t, err){ var m = $('aiRepMsg'); m.textContent = t; m.className = 'note-s' + (err ? ' ai-err' : ''); }
+function fileBase(){ return ('Bao cao XLDV Fiber ' + (LAST ? LAST.D.P.name : '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
+function dl(name, blob){ var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 1500); }
+function show(D, S, by, note){ $('aiRepOut').innerHTML = build(D, S, by); $('aiRepOut').hidden = false; $('aiRepAct').hidden = false; LAST = { D: D }; setMsg(note); }
 function makeReport(){
   if (!A() || !A().DS){ setMsg('Chưa có dữ liệu.', true); return; }
   var kind = $('aiRepKind').value, anc = $('aiRepDate').value, prov = $('aiRepProv').value;
   var m = anc.match(/^(\d{4})-(\d{2})-(\d{2})$/), anchor = m ? XL.mkLocal(+m[1], +m[2], +m[3]) : A().ST.to;
-  var b; try { b = bundle(kind, anchor, prov); } catch(e){ setMsg('Không lấy được số liệu: ' + (e && e.message || e), true); return; }
-  LASTREP = { name: b.bao_cao, data: b };
-  var showDraft = function(note){ $('aiRepOut').innerHTML = md(draftReport(b)); $('aiRepOut').hidden = false; $('aiRepAct').hidden = false; setMsg(note); };
-  if (!on()){ showDraft('Đang tắt AI (chưa cấu hình ai-config.js), đây là bản nháp tự động từ số liệu. Có thể sửa trực tiếp rồi tải về.'); return; }
-  var extra = ($('aiRepExtra').value || '').trim(), c = cfg();
-  var prompt = 'Viết ' + b.bao_cao.toLowerCase() + ' về xử lý dịch vụ (XLDV) Fiber, phạm vi ' + b.tinh + '. Dùng đúng số liệu trong DỮ LIỆU, không tự đặt số. Trình bày Markdown tiếng Việt, gồm: 1. Tổng quan chỉ tiêu (bảng so với kỳ trước); 2. Xếp hạng tỉnh/thành và các tỉnh chưa đạt mục tiêu; 3. Diễn biến, biến động bất thường; 4. Nguyên nhân sự cố chủ yếu; 5. Lỗi thiết bị đầu cuối, chủng loại; 6. Đánh giá chung và kiến nghị cụ thể.' + (c.reportExtra ? '\nYêu cầu chung: ' + c.reportExtra : '') + (extra ? '\nYêu cầu thêm của người dùng: ' + extra : '') + '\n\nDỮ LIỆU:' + JSON.stringify(b);
-  $('aiRepGo').disabled = true; setMsg('Đang gửi số liệu tổng hợp cho ' + label() + ' viết báo cáo…');
-  RCTRL = new AbortController();
-  callAI('report', [{ role: 'user', content: prompt }], [], RCTRL.signal).then(function(r){
-    if (!r || !r.text) throw new Error('AI không trả về nội dung');
-    $('aiRepOut').innerHTML = md(r.text); $('aiRepOut').hidden = false; $('aiRepAct').hidden = false;
-    setMsg('Báo cáo do ' + label() + ' viết lúc ' + new Date().toLocaleTimeString('vi-VN') + '. Kiểm tra lại số liệu, có thể sửa trực tiếp trước khi tải về.');
-  }).catch(function(e){ showDraft('AI chưa viết được (' + (e && e.name === 'AbortError' ? 'quá thời gian chờ' : (e && e.message || e)) + '). Đã tạo bản nháp tự động thay thế.'); })
-  .then(function(){ $('aiRepGo').disabled = false; });
+  $('aiRepGo').disabled = true; setMsg('Đang tổng hợp số liệu và vẽ biểu đồ…');
+  setTimeout(function(){
+    var D; try { D = collect(kind, anchor, prov); } catch(e){ setMsg('Không lấy được số liệu: ' + (e && e.message || e), true); $('aiRepGo').disabled = false; return; }
+    var draft = draftSlots(D), AI = window.__AI;
+    if (!AI || !AI.on()){ show(D, draft, 'Bản nháp tự động từ số liệu', 'Đang tắt AI (chưa cấu hình ai-config.js): phần nhận xét là bản nháp tự động. Có thể sửa trực tiếp rồi tải Word/PDF.'); $('aiRepGo').disabled = false; return; }
+    setMsg('Đang gửi số liệu tổng hợp cho ' + AI.label() + ' viết nhận xét…');
+    AI.call('report', [{ role: 'user', content: aiPrompt(D, ($('aiRepExtra').value || '').trim()) }], [], null).then(function(r){
+      var S = r && r.text === '@@MOCK' ? (function(){ var o = {}; Object.keys(draft).forEach(function(k){ o[k] = '- **[AI giả lập]**\n' + draft[k]; }); return o; })() : parseSlots(r && r.text);
+      var miss = SLOTS.filter(function(s){ return !S[s[0]]; }).map(function(s){ return s[0]; });
+      if (miss.length === SLOTS.length) throw new Error('AI không trả về đúng các phần @@');
+      miss.forEach(function(k){ S[k] = draft[k]; });
+      show(D, S, 'Nhận xét do ' + AI.label() + ' viết', 'Báo cáo có nhận xét do ' + AI.label() + ' viết lúc ' + new Date().toLocaleTimeString('vi-VN') + (miss.length ? ' (phần ' + miss.join(', ') + ' dùng bản nháp tự động)' : '') + '. Kiểm tra lại số liệu, có thể sửa trực tiếp trước khi tải về.');
+    }).catch(function(e){ show(D, draft, 'Bản nháp tự động từ số liệu', 'AI chưa viết được (' + (e && e.name === 'AbortError' ? 'quá thời gian chờ' : (e && e.message || e)) + '). Đã tạo bản nháp tự động thay thế.'); })
+    .then(function(){ $('aiRepGo').disabled = false; });
+  }, 30);
 }
-function initReport(){
-  var v = document.getElementById('v-bao-cao-ai'); if (!v) return;
+function init(){
+  var v = document.getElementById('v-bao-cao-ai'); if (!v || !window.__AI) return;
   var s = document.createElement('section'); s.className = 'panel aiRep';
   s.innerHTML = '<div class="aiRep-f">'
     + '<label>Loại báo cáo<select id="aiRepKind"><option value="ngay">Ngày</option><option value="tuan">Tuần (7 ngày đến ngày chọn)</option><option value="thang">Tháng (lũy kế đến ngày chọn)</option><option value="ky">Theo kỳ đang chọn trên trang</option></select></label>'
     + '<label>Ngày báo cáo<input type="date" id="aiRepDate"></label>'
     + '<label>Phạm vi<select id="aiRepProv"><option value="ALL">Toàn quốc (34 tỉnh/thành)</option></select></label>'
-    + '<label class="w">Yêu cầu thêm cho AI (tùy chọn)<textarea id="aiRepExtra" rows="2" placeholder="Ví dụ: nhấn mạnh các tỉnh tụt hạng, viết ngắn trong 1 trang"></textarea></label>'
+    + '<label class="w">Yêu cầu thêm cho AI (tùy chọn)<textarea id="aiRepExtra" rows="2" placeholder="Ví dụ: nhấn mạnh các tỉnh tụt hạng, kiến nghị cho HNI"></textarea></label>'
     + '<div class="w"><button type="button" class="btn aiBtn" id="aiRepGo">Tạo báo cáo</button> <span id="aiRepMode" class="note-s"></span></div></div>'
     + '<p id="aiRepMsg" class="note-s"></p>'
-    + '<div id="aiRepAct" hidden><button type="button" class="btn" id="aiRepDoc">Tải Word</button> <button type="button" class="btn" id="aiRepPdf">In / Lưu PDF</button> <button type="button" class="btn" id="aiRepCopy">Sao chép</button></div>'
+    + '<div id="aiRepAct" hidden><button type="button" class="btn" id="aiRepDoc">Tải Word (.docx)</button> <button type="button" class="btn" id="aiRepPdf">In / Lưu PDF</button></div>'
     + '<article id="aiRepOut" class="aiRepOut" contenteditable="true" spellcheck="false" hidden></article>'
-    + '<p class="note-s">Chỉ số liệu tổng hợp theo tỉnh/ngày/nguyên nhân được gửi cho AI; không gửi mã phiếu, mã thuê bao, ghi chú hay lý do tồn.</p>';
+    + '<p class="note-s">Bố cục theo Mẫu báo cáo: 3.2.1 Kết quả xử lý, 3.2.2 Nguyên nhân và phương án (a, b, c), 3.2.3 Xếp hạng 34 tỉnh, 3.2.4 Kiến nghị, Phụ lục biểu đồ. Bảng và biểu đồ tính từ số liệu; AI chỉ viết phần nhận xét. Chỉ số liệu tổng hợp được gửi cho AI.</p>';
   v.appendChild(s);
   var sel = $('aiRepProv'); (window.__PROVINCES || []).forEach(function(p){ var o = document.createElement('option'); o.value = p[0]; o.textContent = p[0] + ' – ' + p[1]; sel.appendChild(o); });
   var sync = function(){ try { var t = new Date(A().ST.to); $('aiRepDate').value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); } catch(e){} };
   sync(); var prev = window.__onRender; window.__onRender = function(){ if (prev) prev.apply(this, arguments); if (!$('aiRepDate').dataset.touched) sync(); };
   $('aiRepDate').addEventListener('change', function(){ this.dataset.touched = 1; });
-  $('aiRepMode').textContent = on() ? 'Đang dùng: ' + label() : 'AI đang tắt: sẽ tạo bản nháp tự động (xem Hướng dẫn sử dụng để bật AI).';
+  $('aiRepMode').textContent = window.__AI.on() ? 'Nhận xét do ' + window.__AI.label() + ' viết' : 'AI đang tắt: phần nhận xét là bản nháp tự động (xem Hướng dẫn sử dụng để bật AI).';
   $('aiRepGo').onclick = makeReport;
-  $('aiRepDoc').onclick = function(){ dl(fileBase() + '.doc', new Blob(['﻿', reportHTML(LASTREP ? LASTREP.name : '')], { type: 'application/msword' })); };
-  $('aiRepPdf').onclick = function(){ var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f); var d = f.contentWindow.document; d.open(); d.write(reportHTML(LASTREP ? LASTREP.name : '')); d.close(); setTimeout(function(){ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function(){ f.remove(); }, 2000); }, 300); };
-  $('aiRepCopy').onclick = function(){ var t = $('aiRepOut').innerText; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ setMsg('Đã sao chép nội dung báo cáo.'); }, function(){ setMsg('Không sao chép được, hãy bôi đen và Ctrl+C.', true); }); };
+  $('aiRepDoc').onclick = function(){ try { dl(fileBase() + '.docx', docx($('aiRepOut'), 'Báo cáo XLDV-Fiber ' + (LAST ? LAST.D.P.name : ''))); } catch(e){ setMsg('Không tạo được Word: ' + (e && e.message || e), true); } };
+  $('aiRepPdf').onclick = function(){ var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f); var d = f.contentWindow.document; d.open(); d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(fileBase()) + '</title><style>' + PRINT_CSS + '</style></head><body>' + $('aiRepOut').innerHTML + '</body></html>'); d.close(); setTimeout(function(){ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function(){ f.remove(); }, 2000); }, 400); };
 }
-function initChatBadge(){ var sm = document.querySelector('#chat header small'); if (sm && on()) sm.textContent = 'Dùng ' + label() + ', số liệu tổng hợp từ trang; lỗi thì tự trả lời offline'; }
-function start(){ initReport(); initChatBadge(); }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+window.__REPORT = { collect: collect, build: build, draftSlots: draftSlots, parseSlots: parseSlots, aiPrompt: aiPrompt };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>

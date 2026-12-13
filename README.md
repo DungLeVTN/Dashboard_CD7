@@ -38,6 +38,7 @@ Trang dashboard (GitHub Pages)  --số liệu tổng hợp-->  api/ai.js (Vercel
 
 - Trang công khai nên **không được đặt khóa API trong `index.html` hay `ai-config.js`**. Khóa chỉ đặt ở biến môi trường của máy chủ trung gian.
 - AI chỉ nhận số liệu tổng hợp theo tỉnh/ngày/nguyên nhân/chủng loại. Không gửi mã phiếu, mã thuê bao, ghi chú, lý do tồn. Chức năng tra cứu từng phiếu không mở cho AI (danh sách công cụ được lọc ở cả trang và máy chủ).
+- **Báo cáo AI** theo bố cục `Mẫu báo cáo.docx`: 3.2.1 Kết quả xử lý (bảng chỉ tiêu, biểu đồ thời gian xử lý TB theo ngày), 3.2.2 Nguyên nhân XLDV FiberVNN và phương án (a nhóm nguyên nhân theo HNI/HCM/ĐNG và toàn quốc, b thiết bị đầu cuối, c độ chính xác dữ liệu đóng phiếu), 3.2.3 Xếp hạng 34 tỉnh, 3.2.4 Đánh giá và kiến nghị, Phụ lục biểu đồ C1–C4. Tải về dạng Word `.docx` (A4, Times New Roman 12, tiêu đề bảng nền xanh đậm, số trang giữa chân trang) hoặc in PDF. Bảng, biểu đồ tính từ số liệu; AI chỉ viết phần nhận xét theo các mã `@@TONG_QUAN`, `@@NGUYEN_NHAN`, `@@THIET_BI`, `@@DO_CHINH_XAC`, `@@XEP_HANG`, `@@KIEN_NGHI`.
 - Trợ lý tra cứu là một **AI agent**: AI chọn công cụ (`kpi_summary`, `province_ranking`, `daily_trend`, `top_causes`, `terminal_device_stats`, `assessment`, `alerts_and_notes`, `compare_provinces`, `dataset_info`), trang chạy công cụ trên dữ liệu đang nạp rồi gửi kết quả lại, tối đa 6 lượt mỗi câu hỏi. AI lỗi thì tự quay về trả lời offline.
 
 Các bước bật AI:
