@@ -21,11 +21,11 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 
 ## Dữ liệu đang đăng
 
-`du-lieu/tong-hop.json.gz`: 671.829 phiếu XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026 (T12 từ 01/12 đến 13/12/2026).
+`du-lieu/tong-hop.json.gz`: 673.298 phiếu XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026 (T12 từ 01/12 đến 13/12/2026).
 
 - **T9–T11**: gộp từ 3 file (Fiber T9.10.11, KPSC full T10, KPSC T11 full), lọc trùng theo ID báo hỏng (596.158 dòng → 544.006 phiếu; mỗi ID giữ bản đã hoàn thành có ngày hoàn thành muộn nhất, nếu bằng nhau thì bản từ file mới hơn). Lưu ý: T9 chỉ có dữ liệu TP.HCM.
-- **T12 (01–13/12)**: 127.823 phiếu từ file OneBSS, gộp bằng `cong-cu/gop_onebss.py`. Cột "Đơn vị" theo 63 tỉnh cũ được quy về 34 tỉnh/thành (ví dụ Long An → TNH, Bình Dương → HCM). ID báo hỏng là số thứ tự riêng từng tỉnh: 8.557 phiếu T12 trùng số ID với phiếu khác tỉnh của T9–T11 (khác ngày báo hỏng, không phải trùng phiếu) nên được ghi ID dạng `<ID>_<Mã tỉnh>`. Nhóm nguyên nhân để trống ở nguồn IPCC được suy ra từ mã nguyên nhân. Hạng KH (CA/CB/DA/DB/DC) quy về một ID phân loại đại diện của nhóm; Tổng thời gian = Ngày hoàn thành − Ngày báo hỏng. File OneBSS không có Hẹn sửa từ và Mã báo hỏng.
-- **Lưu ý T12**: file OneBSS chỉ gồm phiếu báo hỏng từ 01/12, nên 4.896 phiếu tồn tại 01/12 (báo hỏng trước tháng 12) chưa có thông tin hoàn thành trong tháng 12 và vẫn được tính là tồn, làm tỷ lệ đúng hạn T12 thấp hơn thực tế. Cần file OneBSS gồm cả phiếu báo hỏng trước 01/12 đã hoàn thành hoặc còn tồn trong tháng 12 để cập nhật.
+- **T12 (01–13/12)**: 129.773 dòng từ file OneBSS (gồm 1.273 phiếu báo hỏng trước 01/12 của Hà Nội, TP.HCM, Đà Nẵng xử lý trong tháng 12; 481 phiếu trong số đó đã có trong T9–T11 nên thay bằng bản mới), gộp bằng `cong-cu/gop_onebss.py`. Cột "Đơn vị" theo 63 tỉnh cũ được quy về 34 tỉnh/thành (ví dụ Long An → TNH, Bình Dương → HCM). ID báo hỏng là số thứ tự riêng từng tỉnh: 8.585 phiếu OneBSS trùng số ID với phiếu khác tỉnh của T9–T11 (khác ngày báo hỏng, không phải trùng phiếu) nên được ghi ID dạng `<ID>_<Mã tỉnh>`. Nhóm nguyên nhân để trống ở nguồn IPCC được suy ra từ mã nguyên nhân. Hạng KH (CA/CB/DA/DB/DC) quy về một ID phân loại đại diện của nhóm; Tổng thời gian = Ngày hoàn thành − Ngày báo hỏng. File OneBSS không có Hẹn sửa từ và Mã báo hỏng.
+- **Lưu ý T12**: phiếu báo hỏng trước 01/12 chỉ có trong file OneBSS cho Hà Nội, TP.HCM, Đà Nẵng. Ở các tỉnh khác, 4.479 phiếu tồn tại 01/12 chưa có thông tin hoàn thành trong tháng 12 và vẫn được tính là tồn, làm tỷ lệ đúng hạn T12 của các tỉnh này thấp hơn thực tế. Cần file OneBSS có các phiếu này để cập nhật.
 
 Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú, nội dung báo hỏng, tên/email nhân viên, đơn vị xử lý, địa chỉ. Mã tỉnh theo danh mục 34 tỉnh mới (DLC trong file gốc đổi thành DLK – Đắk Lắk).
 

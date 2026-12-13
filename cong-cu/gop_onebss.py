@@ -35,7 +35,7 @@ TZ = dt.timezone(dt.timedelta(hours=7))
 
 # 63 tỉnh cũ -> mã 34 tỉnh/thành (Nghị quyết 202/2025/QH15, hiệu lực 01/7/2025)
 OLD_TO_NEW = {
-    'Hà Nội': 'HNI', 'TP Hồ Chí Minh': 'HCM', 'Bình Dương': 'HCM', 'Bà Rịa - Vũng Tàu': 'HCM',
+    'Hà Nội': 'HNI', 'TP Hồ Chí Minh': 'HCM', 'TP.HCM': 'HCM', 'TP. Hồ Chí Minh': 'HCM', 'Bình Dương': 'HCM', 'Bà Rịa - Vũng Tàu': 'HCM',
     'Hải Phòng': 'HPG', 'Hải Dương': 'HPG', 'Đà Nẵng': 'DNG', 'Quảng Nam': 'DNG',
     'Cần Thơ': 'CTO', 'Sóc Trăng': 'CTO', 'Hậu Giang': 'CTO', 'Thừa Thiên Huế': 'HUE',
     'Lai Châu': 'LCU', 'Điện Biên': 'DBN', 'Sơn La': 'SLA', 'Lạng Sơn': 'LSN', 'Quảng Ninh': 'QNH',
