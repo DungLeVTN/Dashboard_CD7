@@ -293,6 +293,7 @@ table.rank .rk.bot{color:var(--late)}
   .side a.on{border-bottom-color:var(--vnpt)}
   .controls{position:static}
 }
+.guide{padding:18px 22px;line-height:1.55}.guide h3{margin:18px 0 6px;font-size:16px;color:var(--vnpt-deep)}.guide h3:first-child{margin-top:0}.guide ol,.guide ul{margin:4px 0 8px;padding-left:22px}.guide li{margin:3px 0}.guide p{margin:4px 0 8px}.guide code{background:var(--sky);padding:1px 5px;border-radius:4px}.guide .note{background:var(--warn-bg);border-left:3px solid var(--warn);padding:8px 12px;border-radius:4px;margin:8px 0}.guide table{border-collapse:collapse;margin:6px 0 10px}.guide td{border:1px solid var(--line);padding:5px 10px;vertical-align:top}@media (prefers-color-scheme: dark){.guide h3{color:var(--vnpt-ink)}}
 </style>
 </head>
 <body>
@@ -471,7 +472,8 @@ var ico = {
   tb:'<rect x="3" y="6" width="18" height="10" rx="2"/><path d="M7 20h10M12 16v4M7 11h.01M11 11h.01"/>',
   type:'<path d="M4 6h16M4 12h10M4 18h6"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-  check:'<path d="M9 12l2 2 4-4"/><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>'
+  check:'<path d="M9 12l2 2 4-4"/><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>',
+  guide:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/>'
 };
 var VIEWS = [
   ['tong-quan','Tổng quan','home','Chỉ tiêu chính và đánh giá sơ bộ, biến động bất thường'],
@@ -481,7 +483,8 @@ var VIEWS = [
   ['thiet-bi','Lỗi thiết bị đầu cuối','tb','Nguyên nhân, tỉnh và diễn biến lỗi thiết bị đầu cuối'],
   ['chung-loai','Chủng loại thiết bị','type','Lỗi thiết bị đầu cuối theo chủng loại thiết bị'],
   ['chi-tiet','Chi tiết phiếu','list','Bảng phiếu, đối chiếu ghi chú – nguyên nhân, xuất CSV'],
-  ['kiem-tra','Kiểm tra dữ liệu','check','Kiểm tra tệp đầu vào, quy ước tính và bộ kiểm thử']
+  ['kiem-tra','Kiểm tra dữ liệu','check','Kiểm tra tệp đầu vào, quy ước tính và bộ kiểm thử'],
+  ['huong-dan','Hướng dẫn sử dụng','guide','Cách xem số liệu, cập nhật dữ liệu hằng ngày và các lưu ý']
 ];
 var main = document.querySelector('main.wrap'), controls = document.querySelector('.controls');
 var shell = document.createElement('div'); shell.className = 'shell';
@@ -504,6 +507,7 @@ mv('thiet-bi', $('tbPanel'));
 if (types){ var tp = document.createElement('section'); tp.className = 'panel xpanel'; tp.appendChild(types); V['chung-loai'].appendChild(tp); }
 mv('chi-tiet', $('detail'));
 mv('kiem-tra', $('invBox')); mv('kiem-tra', $('rulesBox')); mv('kiem-tra', $('testBox'));
+(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất Excel tổng</b>. Trình duyệt tải về tệp <code>XLDV_Fiber_TONG_HOP_ddmmyyyy.xlsx</code>.</li><li>Đổi tên tệp thành <code>tong-hop.xlsx</code>.</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.xlsx</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.xlsx</code> trên web. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>3. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp <code>du-lieu/tong-hop.xlsx</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.xlsx</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì mở web (đã có tệp chung) hoặc Nhập Excel tệp tổng gần nhất để tiếp tục cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
 if (charts && !charts.children.length) charts.remove();
 main.insertBefore(banners, main.firstChild); var ft = main.querySelector('.foot'); if (ft) main.appendChild(ft);
 var cur = null;
@@ -2736,10 +2740,10 @@ window.__buildViewerHtml = buildViewerHtml;
 
 /* Giao diện */
 (function ui(){
-  var b = $('btnExport'); if (b){ var x = document.createElement('button'); x.className = 'btn primary'; x.id = 'btnViewer'; x.type = 'button'; x.style.marginLeft = '6px'; x.textContent = 'Xuất HTML cho người xem'; x.title = 'Tạo một tệp HTML có sẵn toàn bộ dữ liệu tổng: ai mở cũng xem được, không cần mạng, không cần đăng nhập'; b.parentNode.insertBefore(x, b.nextSibling); x.onclick = exportViewer; if (VIEWER) x.style.display = 'none'; }
+  var b = null; if (b){ var x = document.createElement('button'); x.className = 'btn primary'; x.id = 'btnViewer'; x.type = 'button'; x.style.marginLeft = '6px'; x.textContent = 'Xuất HTML cho người xem'; x.title = 'Tạo một tệp HTML có sẵn toàn bộ dữ liệu tổng: ai mở cũng xem được, không cần mạng, không cần đăng nhập'; b.parentNode.insertBefore(x, b.nextSibling); x.onclick = exportViewer; if (VIEWER) x.style.display = 'none'; }
   if (VIEWER){ ['btnImport', 'btnTpl', 'btnRebuild'].forEach(function(id){ var e = $(id); if (e) e.style.display = 'none'; }); }
   var rb = $('btnRebuild'); if (rb) rb.hidden = true;
-  var ft = document.querySelector('.foot'); if (ft) ft.textContent = VIEWER ? 'Bản xem chỉ đọc, dữ liệu nhúng sẵn trong tệp. Muốn số liệu mới, mở bản mới nhất người quản trị gửi.' : 'Bản quản trị: mỗi lần Nhập Excel, số liệu được cộng dồn vào file tổng và lưu trong trình duyệt này. Bấm “Xuất HTML cho người xem” để tạo tệp chia sẻ; nên Xuất Excel tổng định kỳ để sao lưu.';
+  var ft = document.querySelector('.foot'); if (ft) ft.textContent = VIEWER ? 'Bản xem chỉ đọc, dữ liệu nhúng sẵn trong tệp. Muốn số liệu mới, mở bản mới nhất người quản trị gửi.' : 'Bản quản trị: mỗi lần Nhập Excel, số liệu được cộng dồn vào file tổng và lưu trong trình duyệt này. Muốn mọi người cùng thấy số liệu mới: Xuất Excel tổng rồi tải lên repo vào du-lieu/tong-hop.xlsx (xem mục Hướng dẫn sử dụng).';
 })();
 
 /* Khởi động: chọn bản mới hơn giữa dữ liệu nhúng và dữ liệu đã lưu trong trình duyệt */
@@ -2753,7 +2757,37 @@ var go = function(local){
   } catch(e){ line('warn', 'Không nạp được file tổng: ' + esc(e.message || e)); }
 };
 var ready = EMB && EMB.gz ? M.unText(EMB.gz).then(function(pl){ EMB.pl = pl; }, function(e){ line('warn', 'Không giải nén được dữ liệu nhúng: ' + esc(e && e.message || e)); }) : Promise.resolve();
-ready.then(function(){ if (VIEWER) go(null); else kget('total').then(go, function(){ go(null); }); });
+/* Dữ liệu chung trên web: du-lieu/tong-hop.xlsx cùng thư mục với trang (chỉ khi mở qua http/https) */
+function siteData(){
+  if (VIEWER || !/^https?:$/.test(location.protocol) || typeof readWorkbook !== 'function') return Promise.resolve(null);
+  return fetch('du-lieu/tong-hop.xlsx', { cache: 'no-cache' }).then(function(r){
+    if (!r.ok) return null;
+    var lm = Date.parse(r.headers.get('Last-Modified') || '') || Date.now();
+    return r.arrayBuffer().then(function(buf){
+      var ds = readWorkbook(XLSX, buf, 'tong-hop.xlsx');
+      if (ds.errors && ds.errors.length) throw new Error(ds.errors.join('; '));
+      return { ds: ds, updatedAt: lm };
+    });
+  }).catch(function(e){ line('warn', 'Không đọc được dữ liệu chung du-lieu/tong-hop.xlsx: ' + esc(e && e.message || e)); return null; });
+}
+function showSite(sd){
+  var ds = sd.ds, t = M.tableFromDs(ds);
+  t.files = [{ id: 'site', name: 'du-lieu/tong-hop.xlsx', dataDate: A().ST.dataDate || 0, uploadedAt: sd.updatedAt }];
+  STATE.total = t; STATE.meta = { updatedAt: sd.updatedAt };
+  A().setDataset(ds, false);
+  line('ok', 'Dữ liệu chung trên web · ' + nf0.format(ds.profiles.length) + ' ID · cập nhật ' + esc(dt(sd.updatedAt)));
+  renderFiles();
+}
+ready.then(function(){
+  if (VIEWER){ go(null); return; }
+  Promise.all([kget('total').catch(function(){ return null; }), siteData()]).then(function(r){
+    var local = r[0], sd = r[1];
+    if (sd && !(local && local.pl && local.meta && local.meta.updatedAt >= sd.updatedAt)){
+      try { showSite(sd); return; } catch(e){ line('warn', 'Không nạp được dữ liệu chung: ' + esc(e.message || e)); }
+    }
+    go(local);
+  });
+});
 })();
 </script>
 <script>
