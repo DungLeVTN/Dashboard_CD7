@@ -6,10 +6,12 @@
    chuyển sang định dạng của nhà cung cấp AI qua một "adapter", rồi trả kết quả về.
 
    Biến môi trường (Vercel > Project > Settings > Environment Variables):
-     AI_PROVIDER         tên adapter: 'mock' (giả lập, mặc định) hoặc 'custom' (điền ở dưới)
-     AI_API_URL          địa chỉ API của nhà cung cấp AI           (TODO)
-     AI_API_KEY          khóa API (KHÔNG đưa vào mã nguồn)          (TODO)
-     AI_MODEL            tên mô hình                                (TODO)
+     AI_PROVIDER         tên adapter: 'openai' (OpenAI Chat Completions), 'mock' (giả lập) hoặc 'custom'.
+                         Bỏ trống: có AI_API_KEY thì dùng 'openai', chưa có khóa thì báo chưa cấu hình
+                         (trang tự quay về trả lời offline).
+     AI_API_URL          địa chỉ API, mặc định https://api.openai.com/v1/chat/completions
+     AI_API_KEY          khóa API (KHÔNG đưa vào mã nguồn; trên Vercel bật Sensitive)
+     AI_MODEL            tên mô hình, ví dụ gpt-4o (mặc định gpt-4o)
      AI_ALLOWED_ORIGINS  các trang được gọi, cách nhau dấu phẩy,
                          mặc định https://dunglevtn.github.io
      AI_RATE_PER_MIN     số lượt gọi tối đa mỗi phút cho một IP, mặc định 20
@@ -26,10 +28,11 @@
 'use strict';
 
 const CONFIG = {
-  provider: process.env.AI_PROVIDER || 'mock',
-  apiUrl: process.env.AI_API_URL || 'https://API-CUA-NHA-CUNG-CAP-AI/v1/TEN_DUONG_DAN',   // TODO
-  apiKey: process.env.AI_API_KEY || '',                                                   // TODO (chỉ đặt ở biến môi trường)
-  model: process.env.AI_MODEL || 'TEN_MO_HINH_AI',                                        // TODO
+  provider: process.env.AI_PROVIDER || (process.env.AI_API_KEY ? 'openai' : 'none'),
+  apiUrl: process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions',
+  apiKey: process.env.AI_API_KEY || '',                                                   // chỉ đặt ở biến môi trường
+  model: process.env.AI_MODEL || 'gpt-4o',
+  timeoutMs: +(process.env.AI_TIMEOUT_MS || 80000),
   allowedOrigins: (process.env.AI_ALLOWED_ORIGINS || 'https://dunglevtn.github.io').split(',').map(s => s.trim()).filter(Boolean),
   ratePerMin: +(process.env.AI_RATE_PER_MIN || 20),
   maxTokens: +(process.env.AI_MAX_TOKENS || 4000),
@@ -69,6 +72,43 @@ const ADAPTERS = {
     const note = '- **[Máy chủ AI giả lập]** Đã nhận ' + String(last.content || '').length + ' ký tự số liệu. Cấu hình AI_PROVIDER, AI_API_URL, AI_API_KEY, AI_MODEL để AI viết nhận xét thật.';
     return { text: ['TONG_QUAN', 'NGUYEN_NHAN', 'THIET_BI', 'DO_CHINH_XAC', 'XEP_HANG', 'KIEN_NGHI'].map(k => '@@' + k + '\n' + note).join('\n'), tool_calls: [] };
   },
+
+  /* OpenAI Chat Completions (https://api.openai.com/v1/chat/completions), có gọi công cụ (function calling). */
+  async openai({ system, messages, tools, maxTokens }) {
+    if (!CONFIG.apiKey) throw httpError(503, 'Chưa đặt AI_API_KEY trên máy chủ');
+    const msgs = [{ role: 'system', content: system }];
+    for (const m of messages) {
+      if (m.role === 'tool') msgs.push({ role: 'tool', tool_call_id: m.tool_call_id, content: m.content });
+      else if (m.role === 'assistant') {
+        const o = { role: 'assistant', content: m.content || null };
+        if (m.tool_calls && m.tool_calls.length) o.tool_calls = m.tool_calls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.arguments || {}) } }));
+        if (o.content == null && !o.tool_calls) o.content = '';
+        msgs.push(o);
+      } else msgs.push({ role: 'user', content: m.content });
+    }
+    const body = { model: CONFIG.model, messages: msgs, max_completion_tokens: maxTokens };
+    if (tools.length) body.tools = tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CONFIG.timeoutMs);
+    let r;
+    try {
+      r = await fetch(CONFIG.apiUrl, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CONFIG.apiKey }, body: JSON.stringify(body) });
+    } catch (e) { throw httpError(504, e.name === 'AbortError' ? 'OpenAI không trả lời kịp' : 'Không gọi được OpenAI'); }
+    finally { clearTimeout(timer); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw httpError(502, 'OpenAI trả lỗi ' + r.status + (j && j.error && j.error.message ? ': ' + j.error.message : ''));
+    const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
+    return {
+      text: typeof msg.content === 'string' ? msg.content : '',
+      tool_calls: (msg.tool_calls || []).filter(c => c.type === 'function' && c.function).map(c => {
+        let args = {};
+        try { args = JSON.parse(c.function.arguments || '{}'); } catch (e) { args = {}; }
+        return { id: c.id, name: c.function.name, arguments: args };
+      })
+    };
+  },
+
+  /* Chưa cấu hình AI: báo lỗi để trang tự quay về trả lời offline. */
+  async none() { throw httpError(503, 'Máy chủ chưa cấu hình AI (AI_API_KEY)'); },
 
   /* TODO: adapter cho AI chị cung cấp. Điền 3 bước đánh dấu bên dưới theo tài liệu API của nhà cung cấp. */
   async custom({ system, messages, tools, maxTokens }) {

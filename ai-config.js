@@ -10,10 +10,10 @@
    Muốn thử giao diện khi chưa có AI: đặt enabled: true, provider: 'mock'.
    ===================================================================== */
 window.AI_CONFIG = {
-  enabled: false,                                            // true để bật AI
+  enabled: true,                                             // false để tắt AI (máy chủ chưa có khóa thì trang tự trả lời offline)
   provider: 'proxy',                                         // 'proxy' = gọi máy chủ trung gian; 'mock' = AI giả lập để thử
-  endpoint: 'https://TEN-MAY-CHU-AI.vercel.app/api/ai',     // TODO: địa chỉ máy chủ trung gian
-  model: 'TEN_MO_HINH_AI',                                   // chỉ để hiển thị; mô hình thật do máy chủ quyết định (AI_MODEL)
+  endpoint: 'https://dashboard-eight-tau.vercel.app/api/ai', // máy chủ trung gian trên Vercel
+  model: 'OpenAI',                                           // chỉ để hiển thị; mô hình thật do máy chủ quyết định (AI_MODEL)
   timeoutMs: 90000,                                          // thời gian chờ mỗi lượt gọi AI
   maxSteps: 6,                                               // số lượt tối đa AI được gọi công cụ cho một câu hỏi
   maxToolChars: 24000,                                       // cắt bớt kết quả công cụ quá dài

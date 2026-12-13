@@ -9,6 +9,10 @@ Dashboard quản trị giám sát xử lý dịch vụ Fiber (XLDV-Fiber): tỷ 
 | `index.html` | Dashboard (trang chính): nhập Excel, cộng dồn dữ liệu, trợ lý tra cứu (AI hoặc offline), Báo cáo AI, mục Hướng dẫn sử dụng |
 | `ai-config.js` | Cấu hình AI phía trang: bật/tắt, địa chỉ máy chủ trung gian. **Không chứa khóa API** |
 | `api/ai.js` | Máy chủ trung gian AI (hàm serverless Vercel): giữ khóa API, chuyển yêu cầu sang nhà cung cấp AI |
+| `api/thong-bao.js`, `api/du-lieu.js`, `api/quan-tri.js`, `api/_lib.js` | Máy chủ thông báo và cập nhật dữ liệu trên web (Vercel + Vercel Blob), đăng nhập quản trị |
+| `may-chu-config.js` | Địa chỉ máy chủ Vercel cho thông báo và cập nhật dữ liệu. **Không chứa mật khẩu** |
+| `quan-tri-web.js` | Giao diện chuông thông báo, hộp nổi, dải cảnh báo khẩn và hộp Quản trị trên trang |
+| `vendor/vercel-blob-client.js` | Thư viện `@vercel/blob/client` đóng gói sẵn để trình duyệt tải tệp dữ liệu lớn thẳng lên kho Blob |
 | `du-lieu/tong-hop.json.gz` | Dữ liệu chung, trang tự đọc khi mở (cập nhật hằng ngày) |
 | `dashboard_web.html` | Bản web rút gọn: https://dunglevtn.github.io/Dashboard_CD7/dashboard_web.html |
 | `Form_nhap_XLDV_Fiber.xlsx` | Form mẫu nhập liệu (có sheet Hướng dẫn, Danh mục tỉnh, Mã phân loại KH) |
@@ -38,7 +42,7 @@ Dữ liệu lớn nên lần đầu mở trang mất vài giây để tải và 
 
 ## Tích hợp AI (trợ lý tra cứu và Báo cáo AI)
 
-Mặc định AI đang **tắt**: trợ lý trả lời bằng bộ tra cứu offline, mục **Báo cáo AI** tạo bản nháp tự động từ số liệu (vẫn tải Word/PDF được).
+AI đã **bật** và gọi máy chủ `https://dashboard-eight-tau.vercel.app/api/ai` (adapter **OpenAI**). Khi máy chủ chưa có khóa hoặc lỗi, trợ lý trả lời bằng bộ tra cứu offline, mục **Báo cáo AI** tạo bản nháp tự động từ số liệu (vẫn tải Word/PDF được).
 
 Cách hoạt động:
 
@@ -58,23 +62,69 @@ Các bước bật AI:
 
    | Biến | Giá trị |
    |---|---|
-   | `AI_PROVIDER` | `custom` (adapter điền ở bước 2); để `mock` nếu chỉ muốn thử |
-   | `AI_API_URL` | Địa chỉ API của nhà cung cấp AI |
-   | `AI_API_KEY` | Khóa API |
-   | `AI_MODEL` | Tên mô hình |
+   | `AI_API_URL` | `https://api.openai.com/v1/chat/completions` (mặc định đã là địa chỉ này) |
+   | `AI_API_KEY` | Khóa `sk-...` tạo ở platform.openai.com, bật **Sensitive** |
+   | `AI_MODEL` | Tên mô hình trong tài khoản OpenAI, ví dụ `gpt-4o` |
+   | `AI_PROVIDER` | Bỏ trống (có khóa thì tự dùng `openai`); `mock` nếu chỉ muốn thử; `custom` cho nhà cung cấp khác |
    | `AI_ALLOWED_ORIGINS` | `https://dunglevtn.github.io` (thêm địa chỉ khác nếu cần, cách nhau dấu phẩy) |
    | `AI_RATE_PER_MIN` | Số lượt gọi tối đa mỗi phút cho một IP (mặc định 20) |
    | `AI_MAX_TOKENS` | Độ dài trả lời tối đa (mặc định 4000) |
 
-2. **Adapter.** Trong `api/ai.js`, hàm `ADAPTERS.custom` có 3 chỗ đánh dấu `TODO`: đổi tin nhắn và công cụ sang định dạng của nhà cung cấp, gọi API với header xác thực đúng, đọc câu trả lời về dạng `{ text, tool_calls }`. Lời dặn hệ thống (phạm vi trả lời, văn phong báo cáo) nằm ở biến `SYSTEM` trong cùng tệp.
-3. **Trang.** Sửa `ai-config.js`: `enabled: true`, `endpoint` là địa chỉ ở bước 1, `model` là tên hiển thị. Commit lên `main`, GitHub Pages cập nhật sau 1–2 phút.
+2. **Adapter.** OpenAI đã có sẵn (`ADAPTERS.openai`: chuyển tin nhắn, công cụ và lời gọi công cụ sang định dạng Chat Completions). Dùng nhà cung cấp khác thì sửa hàm `ADAPTERS.custom` có 3 chỗ đánh dấu `TODO`: đổi tin nhắn và công cụ sang định dạng của nhà cung cấp, gọi API với header xác thực đúng, đọc câu trả lời về dạng `{ text, tool_calls }`. Lời dặn hệ thống (phạm vi trả lời, văn phong báo cáo) nằm ở biến `SYSTEM` trong cùng tệp.
+3. **Trang.** `ai-config.js` đã điền sẵn `enabled: true`, `endpoint: 'https://dashboard-eight-tau.vercel.app/api/ai'`, `model: 'OpenAI'` (chỉ để hiển thị). Đặt biến xong bấm **Redeploy** trên Vercel.
 4. Thử: mở trang, hỏi trợ lý “Tỉnh nào tụt hạng?”; cuối câu trả lời có dòng “Nguồn: … · AI (tên mô hình)”. Vào **Báo cáo AI**, chọn Tuần, bấm **Tạo báo cáo**.
 
 Thử giao diện khi chưa có AI: đặt `enabled: true, provider: 'mock'` trong `ai-config.js` (AI giả lập ngay trong trình duyệt), hoặc để `AI_PROVIDER=mock` trên Vercel (giả lập ở máy chủ).
 
 Lưu ý chi phí: ai có link đều dùng được AI qua máy chủ trung gian, chi phí tính vào khóa của người cấu hình. `AI_ALLOWED_ORIGINS` và `AI_RATE_PER_MIN` hạn chế lạm dụng nhưng không chặn tuyệt đối; nên đặt hạn mức chi tiêu ở phía nhà cung cấp AI.
 
+## Thông báo và cập nhật dữ liệu trên web
+
+Quản trị viên làm mọi việc ngay trên trang, không cần vào GitHub:
+
+- **Thông báo theo đầu mục.** Nút **Quản trị** → đăng nhập → tab **Thông báo**: chọn đầu mục (Chung, Cập nhật dữ liệu, Tỷ lệ XLDV đúng hạn, Tồn quá hạn, Sự cố mạng, Thiết bị đầu cuối, Xếp hạng tỉnh, Bảo trì hệ thống, hoặc tự gõ), mức độ (Thông tin, Lưu ý, Khẩn), tiêu đề, nội dung, tỉnh áp dụng, thời gian hiệu lực, có hiện hộp nổi hay không. Người xem thấy nút **Thông báo** có số thông báo mới, hộp nổi khi mở trang, lọc theo đầu mục; thông báo **Khẩn** hiện thêm dải đỏ dưới đầu trang. Trang đang mở tự kiểm tra thông báo mới mỗi 5 phút.
+- **Cập nhật dữ liệu.** Tab **Cập nhật dữ liệu** → **Chọn Excel và đăng**: trang đọc tệp ngay trên máy, cộng dồn và lọc trùng theo ID báo hỏng như nút Nhập Excel, bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú và cột thông tin cá nhân (email, địa chỉ, điện thoại, họ tên, nhân viên), nén rồi tải thẳng lên kho. Máy chủ đọc lại dòng tiêu đề, tệp còn cột nhạy cảm hoặc thiếu cột ID báo hỏng, Mã tỉnh, Ngày báo hỏng bị từ chối và xóa ngay. Đạt thì thành bản dữ liệu chung: ai mở trang cũng thấy số liệu mới. Máy chủ giữ 5 bản trước để **Khôi phục**, và có nút quay về tệp `du-lieu/tong-hop.json.gz` trong repo.
+
+Cách hoạt động:
+
+```
+Trang (GitHub Pages) --GET /api/thong-bao, /api/du-lieu--> Vercel Functions --> Kho Vercel Blob (public)
+   quản trị: đăng nhập /api/quan-tri -> phiên 8 giờ; tệp dữ liệu lớn tải thẳng lên Blob, máy chủ chỉ kiểm tra rồi đặt làm bản dùng chung
+```
+
+Chưa điền `may-chu-config.js` thì trang chạy như cũ (đọc tệp trong repo, không có thông báo). Máy chủ lỗi hoặc không phản hồi trong 8 giây thì trang cũng tự dùng tệp trong repo.
+
+### Các bước cài đặt (làm một lần)
+
+1. **Dự án Vercel.** Vào [vercel.com](https://vercel.com) → **Add New… → Project** → chọn repo `Dashboard_CD7` → Framework Preset: **Other** → **Deploy**. Ghi lại địa chỉ dạng `https://<tên-dự-án>.vercel.app`. (Nếu đã tạo dự án cho phần AI thì dùng luôn dự án đó.)
+2. **Kho lưu trữ.** Trong dự án: **Storage → Create → Blob** → đặt tên (ví dụ `xldv-du-lieu`), chọn **Public**, vùng gần Việt Nam (Singapore) → **Create**. Ở bước nối vào dự án, chọn đủ các môi trường và **tích ô “Add a read-write token env var”** để có biến `BLOB_READ_WRITE_TOKEN` (cần cho việc tải tệp lớn từ trình duyệt).
+3. **Biến môi trường.** **Settings → Environment Variables**, thêm:
+
+   | Biến | Giá trị |
+   |---|---|
+   | `ADMIN_PASSWORD` | Mật khẩu quản trị, tự đặt, nên từ 12 ký tự. Chỉ đặt ở đây, không ghi vào repo |
+   | `ADMIN_SECRET` | Một chuỗi ngẫu nhiên dài (ví dụ 40 ký tự bất kỳ), dùng để ký phiên đăng nhập |
+   | `ALLOWED_ORIGINS` | `https://dunglevtn.github.io` (mặc định đã là giá trị này; thêm địa chỉ khác nếu cần, cách nhau dấu phẩy) |
+   | `ADMIN_SESSION_HOURS` | Tùy chọn, số giờ giữ đăng nhập, mặc định 8 |
+
+4. **Triển khai lại** để nhận biến: **Deployments** → bản mới nhất → **⋯ → Redeploy**. Kiểm tra: mở `https://<tên-dự-án>.vercel.app/api/quan-tri`, thấy `"password":true,"blob":true,"uploadToken":true` là đủ.
+5. **Trang.** `may-chu-config.js` đã điền sẵn `base: 'https://dashboard-eight-tau.vercel.app'`. Đổi tên miền thì sửa dòng này.
+6. **Thử.** Mở dashboard → **Quản trị** → nhập mật khẩu → đăng một thông báo thử, mở trang ở cửa sổ ẩn danh để thấy hộp nổi. Tab **Cập nhật dữ liệu** → **Đăng dữ liệu đang xem** để đưa bản hiện tại lên kho.
+
+Đổi mật khẩu: sửa `ADMIN_PASSWORD` rồi Redeploy; mọi phiên đăng nhập cũ hết hiệu lực.
+
+Lưu ý:
+
+- Gói Hobby (miễn phí) của Vercel Blob có hạn mức mỗi tháng: 1 GB lưu trữ, 10 GB tải xuống, 2.000 lượt ghi. Mỗi bản dữ liệu khoảng 16 MB nên 10 GB đủ cho khoảng 600 lượt tải đầy đủ mỗi tháng (trình duyệt đã tải bản đó thì lần sau dùng lại, không tính thêm). Vượt hạn mức thì kho tạm khóa, trang tự quay về tệp trong repo. Dùng nhiều người thì nên lên gói Pro hoặc báo để chuyển sang đồng bộ tệp vào repo.
+- Kho dạng Public: ai có đường dẫn tệp đều tải được, giống thư mục `du-lieu` hiện nay. Vì vậy trang và máy chủ đều bỏ cột nhạy cảm trước khi đăng.
+- Đăng nhập sai quá 5 lần mỗi phút bị chặn tạm thời. Mật khẩu và khóa chỉ nằm ở biến môi trường Vercel.
+- Kiểm thử máy chủ: `npm install && npm test`. Đóng gói lại thư viện tải lên khi nâng cấp `@vercel/blob`: `npm run build:vendor`.
+
 ## Cập nhật hằng ngày
+
+**Cách 1 (khi đã cài máy chủ ở trên):** mở dashboard → **Quản trị** → tab **Cập nhật dữ liệu** → **Chọn Excel và đăng**. Xong là mọi người thấy số liệu mới.
+
+**Cách 2 (qua GitHub, như trước):** khi máy chủ đang có bản dữ liệu do quản trị viên đăng, trang ưu tiên bản đó; muốn trang đọc lại tệp trong repo thì vào Quản trị → Cập nhật dữ liệu → **Thôi dùng bản trên máy chủ**.
 
 1. Mở link dashboard, chờ nạp xong dữ liệu chung, bấm **Nhập Excel** và chọn báo cáo XLDV chi tiết trong ngày (đúng cột như `Form_nhap_XLDV_Fiber.xlsx`). Số liệu được cộng dồn, trùng ID báo hỏng thì bản mới thay bản cũ.
 2. Kiểm tra số liệu, bấm **Xuất dữ liệu web**. Trình duyệt tải về `tong-hop.json.gz`.
