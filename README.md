@@ -15,9 +15,13 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 
 ## Dữ liệu đang đăng
 
-`du-lieu/tong-hop.json.gz`: 544.006 phiếu XLDV Fiber, ngày báo hỏng chủ yếu T9–T11/2026, gộp từ 3 file (Fiber T9.10.11, KPSC full T10, KPSC T11 full). Đã lọc trùng theo ID báo hỏng (596.158 dòng → 544.006 phiếu; mỗi ID giữ bản đã hoàn thành có ngày hoàn thành muộn nhất, nếu bằng nhau thì bản từ file mới hơn). Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú, tên/email nhân viên, địa chỉ. Lưu ý: T9 chỉ có dữ liệu TP.HCM.
+`du-lieu/tong-hop.json.gz`: 544.006 phiếu XLDV Fiber, ngày báo hỏng chủ yếu T9–T11/2026, gộp từ 3 file (Fiber T9.10.11, KPSC full T10, KPSC T11 full). Đã lọc trùng theo ID báo hỏng (596.158 dòng → 544.006 phiếu; mỗi ID giữ bản đã hoàn thành có ngày hoàn thành muộn nhất, nếu bằng nhau thì bản từ file mới hơn). Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú, tên/email nhân viên, địa chỉ. Mã tỉnh theo danh mục 34 tỉnh mới (DLC trong file gốc đổi thành DLK – Đắk Lắk). Lưu ý: T9 chỉ có dữ liệu TP.HCM.
 
 Dữ liệu lớn nên lần đầu mở trang mất khoảng 20–30 giây; nên xem trên máy tính bằng Chrome hoặc Edge.
+
+## Cảnh báo và nhận xét tự động
+
+Đầu trang có **Cảnh báo tự động** (tỉnh tụt hạng ≥ 5 bậc, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến) so với kỳ trước cùng độ dài. Mục Tổng quan có **Nhận xét tự động** về chỉ tiêu, xu hướng, xếp hạng, nguyên nhân chính, lỗi thiết bị đầu cuối. Trợ lý tra cứu trả lời thêm: cảnh báo, nhận xét, so sánh tỉnh, top tồn quá hạn, thời gian xử lý.
 
 ## Cập nhật hằng ngày
 
