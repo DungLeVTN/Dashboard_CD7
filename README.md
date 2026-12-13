@@ -25,6 +25,17 @@ Dữ liệu lớn nên lần đầu mở trang mất vài giây để tải và 
 
 Đầu trang có **Cảnh báo tự động** (tỉnh tụt hạng ≥ 5 bậc, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến) so với kỳ trước cùng độ dài. Mục Tổng quan có **Nhận xét tự động** về chỉ tiêu, xu hướng, xếp hạng, nguyên nhân chính, lỗi thiết bị đầu cuối. Trợ lý tra cứu trả lời thêm: cảnh báo, nhận xét, so sánh tỉnh, top tồn quá hạn, thời gian xử lý.
 
+## Tìm nhanh theo từ khóa
+
+Ô **Tìm nhanh** trên cùng (phím tắt `/`) gợi ý ngay khi gõ, có dấu hoặc không dấu:
+
+- **Tỉnh/thành** (`ha noi`, `hn`, `sai gon`, `DLK`): xem hạng, tỷ lệ đúng hạn, tồn quá hạn; chọn để lọc theo tỉnh.
+- **Chỉ tiêu** (`tỷ lệ đạt`, `ty le xu ly su co dat`, `tồn quá hạn`, `thời gian xử lý`, `quá hạn`): xem số liệu kỳ đang chọn, mở mục hoặc danh sách phiếu.
+- **Nguyên nhân, nhóm nguyên nhân** (`treo`, `cáp quang`, `khách hàng`) và **thiết bị đầu cuối, chủng loại** (`modem`, `ONT`, `igate`): chọn để xem danh sách phiếu tương ứng trong Chi tiết phiếu.
+- **Mục** trên menu, **mã phiếu** (ID báo hỏng), hoặc chuyển câu hỏi sang **Trợ lý tra cứu**.
+
+Ô tìm trong **Chi tiết phiếu** lọc được theo nhiều từ cùng lúc: ID, mã báo hỏng, tỉnh, nguyên nhân, chủng loại, trạng thái (ví dụ `qua han HCM`, `treo HNI`).
+
 ## Tích hợp AI (trợ lý tra cứu và Báo cáo AI)
 
 Mặc định AI đang **tắt**: trợ lý trả lời bằng bộ tra cứu offline, mục **Báo cáo AI** tạo bản nháp tự động từ số liệu (vẫn tải Word/PDF được).
