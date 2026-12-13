@@ -474,7 +474,8 @@ var ico = {
   type:'<path d="M4 6h16M4 12h10M4 18h6"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   check:'<path d="M9 12l2 2 4-4"/><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>',
-  guide:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/>'
+  guide:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/>',
+  ai:'<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>'
 };
 var VIEWS = [
   ['tong-quan','Tổng quan','home','Chỉ tiêu chính và đánh giá sơ bộ, biến động bất thường'],
@@ -483,6 +484,7 @@ var VIEWS = [
   ['nguyen-nhan','Nguyên nhân sự cố','cause','15 nguyên nhân nhiều nhất trên tập phiếu tiếp nhận'],
   ['thiet-bi','Lỗi thiết bị đầu cuối','tb','Nguyên nhân, tỉnh và diễn biến lỗi thiết bị đầu cuối'],
   ['chung-loai','Chủng loại thiết bị','type','Lỗi thiết bị đầu cuối theo chủng loại thiết bị'],
+  ['bao-cao-ai','Báo cáo AI','ai','Tạo báo cáo ngày/tuần/tháng do AI viết nhận xét, xuất Word/PDF'],
   ['chi-tiet','Chi tiết phiếu','list','Bảng phiếu, đối chiếu ghi chú – nguyên nhân, xuất CSV'],
   ['kiem-tra','Kiểm tra dữ liệu','check','Kiểm tra tệp đầu vào, quy ước tính và bộ kiểm thử'],
   ['huong-dan','Hướng dẫn sử dụng','guide','Cách xem số liệu, cập nhật dữ liệu hằng ngày và các lưu ý']
@@ -508,7 +510,7 @@ mv('thiet-bi', $('tbPanel'));
 if (types){ var tp = document.createElement('section'); tp.className = 'panel xpanel'; tp.appendChild(types); V['chung-loai'].appendChild(tp); }
 mv('chi-tiet', $('detail'));
 mv('kiem-tra', $('invBox')); mv('kiem-tra', $('rulesBox')); mv('kiem-tra', $('testBox'));
-(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cảnh báo và nhận xét tự động</h3><p><b>Cảnh báo tự động</b> ở đầu trang so sánh kỳ đang chọn với kỳ trước (cùng số ngày, liền trước): tỉnh tụt hạng từ 5 bậc trở lên, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến (tăng ít nhất 20 phiếu và gấp 1,5 lần ở một tỉnh, hoặc tăng từ 30% toàn phạm vi). <b>Nhận xét tự động</b> trong mục Tổng quan tóm tắt chỉ tiêu, xu hướng, tỉnh dẫn đầu/thấp nhất, nguyên nhân chính và lỗi thiết bị đầu cuối. Đổi ngày hoặc tỉnh ở thanh lọc thì cảnh báo và nhận xét tự tính lại. Trợ lý tra cứu hiểu thêm các câu như “cảnh báo”, “nhận xét”, “so sánh Hà Nội với TP.HCM”, “tỉnh nào tồn quá hạn nhiều nhất”, “thời gian xử lý lâu nhất”.</p><h3>3. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất dữ liệu web</b>. Trình duyệt tải về tệp <code>tong-hop.json.gz</code> (đã nén, chứa toàn bộ file tổng).</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.json.gz</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.json.gz</code> trên web (dữ liệu lớn nên lần đầu có thể mất 10–30 giây; nên dùng máy tính với Chrome hoặc Edge). Nên bấm thêm <b>Xuất Excel tổng</b> định kỳ để sao lưu dạng Excel. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>4. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp trong thư mục <code>du-lieu</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.json.gz</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì chỉ cần mở link web: trang tự nạp dữ liệu chung, Nhập Excel tiếp để cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
+(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cảnh báo và nhận xét tự động</h3><p><b>Cảnh báo tự động</b> ở đầu trang so sánh kỳ đang chọn với kỳ trước (cùng số ngày, liền trước): tỉnh tụt hạng từ 5 bậc trở lên, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến (tăng ít nhất 20 phiếu và gấp 1,5 lần ở một tỉnh, hoặc tăng từ 30% toàn phạm vi). <b>Nhận xét tự động</b> trong mục Tổng quan tóm tắt chỉ tiêu, xu hướng, tỉnh dẫn đầu/thấp nhất, nguyên nhân chính và lỗi thiết bị đầu cuối. Đổi ngày hoặc tỉnh ở thanh lọc thì cảnh báo và nhận xét tự tính lại. Trợ lý tra cứu hiểu thêm các câu như “cảnh báo”, “nhận xét”, “so sánh Hà Nội với TP.HCM”, “tỉnh nào tồn quá hạn nhiều nhất”, “thời gian xử lý lâu nhất”.</p><h3>3. Trợ lý dùng AI và Báo cáo AI</h3><ul><li><b>Trợ lý tra cứu</b>: khi đã bật AI, câu hỏi tự do được AI trả lời; AI tự gọi các công cụ số liệu (chỉ tiêu, xếp hạng 34 tỉnh, xu hướng, nguyên nhân, thiết bị đầu cuối, cảnh báo) rồi viết câu trả lời, cuối câu ghi nguồn công cụ. Nếu AI lỗi hoặc chưa bật, trợ lý tự trả lời bằng bộ tra cứu offline.</li><li><b>Báo cáo AI</b> (mục bên trái): chọn loại báo cáo ngày, tuần (7 ngày đến ngày chọn), tháng (lũy kế đến ngày chọn) hoặc theo kỳ đang chọn, chọn phạm vi toàn quốc hoặc một tỉnh, bấm <b>Tạo báo cáo</b>. Báo cáo có thể sửa trực tiếp trên trang rồi bấm <b>Tải Word</b> hoặc <b>In / Lưu PDF</b>. Khi chưa bật AI, trang tạo bản nháp tự động từ số liệu.</li><li>Chỉ số liệu tổng hợp được gửi cho AI, không gửi mã phiếu, mã thuê bao, ghi chú, lý do tồn. Số liệu do AI viết cần kiểm tra lại trước khi gửi đi.</li><li>Bật AI: người quản trị điền tệp <b>ai-config.js</b> và máy chủ trung gian <b>api/ai.js</b> theo README trên GitHub. Khóa API chỉ đặt ở máy chủ, không đặt trong trang.</li></ul><h3>4. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất dữ liệu web</b>. Trình duyệt tải về tệp <code>tong-hop.json.gz</code> (đã nén, chứa toàn bộ file tổng).</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.json.gz</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.json.gz</code> trên web (dữ liệu lớn nên lần đầu có thể mất 10–30 giây; nên dùng máy tính với Chrome hoặc Edge). Nên bấm thêm <b>Xuất Excel tổng</b> định kỳ để sao lưu dạng Excel. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>5. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp trong thư mục <code>du-lieu</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.json.gz</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì chỉ cần mở link web: trang tự nạp dữ liệu chung, Nhập Excel tiếp để cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
 if (charts && !charts.children.length) charts.remove();
 main.insertBefore(banners, main.firstChild); var ft = main.querySelector('.foot'); if (ft) main.appendChild(ft);
 var cur = null;
@@ -3150,10 +3152,12 @@ function answer(q){
   return 'Tôi chưa hiểu câu hỏi. ' + HELP;
 }
 function fmt(t){ return esc(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>'); }
-function add(role, text, cls){ var el = document.createElement('div'); el.className = 'msg ' + role + (cls ? ' ' + cls : ''); el.innerHTML = fmt(text); $('chatLog').appendChild(el); $('chatLog').scrollTop = 1e9; }
+function add(role, text, cls){ var el = document.createElement('div'); el.className = 'msg ' + role + (cls ? ' ' + cls : ''); el.innerHTML = fmt(text); $('chatLog').appendChild(el); $('chatLog').scrollTop = 1e9; return el; }
+window.__chatFmt = fmt;
 function ask(q){
   q = String(q || '').trim(); if (!q) return; $('chatIn').value = '';
   add('u', q);
+  if (window.__AI && window.__AI.on()){ window.__AI.chat(q, add, answer); return; }
   var out; try { out = answer(q); } catch(e){ out = 'Không tra cứu được: ' + (e && e.message ? e.message : e); add('a', out, 'err'); return; }
   add('a', out);
 }
@@ -3162,7 +3166,7 @@ var fab = $('chatFab'); fab.style.display = 'inline-flex';
 $('chat').querySelector('header small').textContent = 'Trả lời ngay từ số liệu trên trang, không cần mạng';
 fab.onclick = function(){ $('chat').classList.add('open'); fab.style.display = 'none'; $('chatIn').focus(); };
 $('chatClose').onclick = function(){ $('chat').classList.remove('open'); fab.style.display = 'inline-flex'; };
-$('chatNew').onclick = function(){ $('chatLog').innerHTML = ''; add('a', 'Xin chào! ' + HELP); };
+$('chatNew').onclick = function(){ if (window.__AI) window.__AI.reset(); $('chatLog').innerHTML = ''; add('a', 'Xin chào! ' + HELP); };
 $('chatNew').onclick();
 $('chatSug').innerHTML = ['Cảnh báo kỳ này', 'Nhận xét tự động', 'So sánh Hà Nội với TP.HCM', 'Tỉnh nào tồn quá hạn nhiều nhất?', 'Tỉnh hạng 1', 'Top 5 tỉnh', 'Tỉnh nào chưa đạt mục tiêu?', 'Tồn quá hạn', 'Top lỗi thiết bị đầu cuối', 'Nguyên nhân chủ yếu', 'Có biến động bất thường không?'].map(function(s){ return '<button type="button">' + s + '</button>'; }).join('');
 $('chatForm').addEventListener('submit', function(e){ e.preventDefault(); ask($('chatIn').value); });
@@ -3172,5 +3176,273 @@ $('chatSug').addEventListener('click', function(e){ var b = e.target.closest('bu
 </script>
 
 
+<style id="aiCss">
+.aiRep-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;align-items:end}
+.aiRep-f label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+.aiRep-f .w{grid-column:1/-1}
+.aiRep-f select,.aiRep-f input,.aiRep-f textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-height:38px}
+.aiBtn{background:var(--vnpt-deep,#0A4D8C);color:#fff;border-color:transparent}.aiBtn:disabled{opacity:.6;cursor:wait}
+#aiRepAct{margin:8px 0}
+.aiRepOut{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:18px 22px;line-height:1.55;background:var(--surface);outline:none}
+.aiRepOut:focus{border-color:var(--vnpt-deep,#0A4D8C)}
+.aiRepOut h2{font-size:19px;margin:0 0 8px}.aiRepOut h3{font-size:16px;margin:16px 0 6px;color:var(--vnpt-deep,#0A4D8C)}.aiRepOut h4{font-size:14.5px;margin:12px 0 4px}
+.aiRepOut table{border-collapse:collapse;margin:6px 0}.aiRepOut td,.aiRepOut th{border:1px solid var(--line);padding:4px 9px;text-align:left}.aiRepOut th{background:var(--line-soft)}
+.aiRepOut blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--line);color:var(--muted)}
+.ai-err{color:#B42318}
+.ai-src{display:block;color:var(--muted);font-size:11.5px;margin:2px 0 4px}
+@media (max-width:720px){.aiRep-f{grid-template-columns:1fr}}
+</style>
+<script>
+/* Cấu hình AI mặc định: TẮT. Bật bằng tệp ai-config.js cạnh index.html (xem README). Không đặt khóa API ở đây. */
+window.AI_CONFIG = window.AI_CONFIG || { enabled: false };
+</script>
+<script src="ai-config.js"></script>
+<script>
+/* ===== AI agent cho Trợ lý tra cứu và Báo cáo AI =====
+   - Cấu hình đọc từ window.AI_CONFIG (tệp ai-config.js). Trang KHÔNG chứa khóa API.
+   - Trang chỉ gửi số liệu tổng hợp đã ẩn danh tới máy chủ trung gian (api/ai.js), máy chủ giữ khóa và gọi AI.
+   - AI tắt hoặc lỗi: trợ lý tự quay về bộ trả lời offline, báo cáo tạo bản nháp tự động không dùng AI. */
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var A = function(){ return window.__APP; };
+var nf0 = new Intl.NumberFormat('vi-VN'), nf2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var DEF = { enabled: false, provider: 'proxy', endpoint: '', model: '', timeoutMs: 90000, maxSteps: 6, maxToolChars: 24000, reportExtra: '' };
+function cfg(){ var c = Object.assign({}, DEF, window.AI_CONFIG || {}); if (/TEN[-_]|YOUR[-_]|<|example\./i.test(c.endpoint || '')) c.placeholder = true; return c; }
+function on(){ var c = cfg(); return !!c.enabled && (c.provider === 'mock' || (!!c.endpoint && !c.placeholder)); }
+function label(){ var c = cfg(); return c.provider === 'mock' ? 'AI giả lập' : 'AI' + (c.model ? ' (' + c.model + ')' : ''); }
+
+/* ---------- Công cụ số liệu cho AI: chỉ số tổng hợp, không có phiếu/thuê bao ---------- */
+var DENY = { tep: 1, id: 1, thue_bao: 1, ma_bao_hong: 1, ghi_chu: 1, ly_do_ton: 1, ma_thue_bao: 1, so_dien_thoai: 1 };
+function clean(v, k){
+  if (Array.isArray(v)){
+    if (k && /^id(_|$)/.test(k)) return v.length;
+    return v.map(function(x){ return clean(x); });
+  }
+  if (v && typeof v === 'object'){
+    var o = {}; Object.keys(v).forEach(function(key){
+      if (DENY[key]) return;
+      var nk = /^id_/.test(key) ? 'so_' + key.slice(3) : key;
+      o[nk] = clean(v[key], key);
+    }); return o;
+  }
+  return v;
+}
+function baseTools(){ var T = {}; (window.__TOOLS || []).forEach(function(t){ T[t.name] = t; }); return T; }
+var EXTRA = [
+  { name: 'alerts_and_notes', description: 'Cảnh báo tự động (tỉnh tụt hạng, dưới mục tiêu, tồn quá hạn tăng đột biến) và nhận xét tự động cho kỳ, bộ lọc đang chọn trên trang, so với kỳ trước liền kề.', parameters: { type: 'object', properties: {} },
+    execute: function(){ var I = window.__INSIGHT; if (!I) throw new Error('Chưa có cảnh báo'); return { canh_bao: I.text('alerts'), nhan_xet: I.text('notes') }; } },
+  { name: 'compare_provinces', description: 'So sánh nhiều tỉnh trong kỳ đang chọn: tỷ lệ đúng hạn, hạng (kèm hạng kỳ trước), tiếp nhận, tồn quá hạn, thời gian xử lý TB.', parameters: { type: 'object', properties: { provinces: { type: 'array', items: { type: 'string' }, description: 'Mã tỉnh 3 ký tự, ví dụ ["HNI","HCM"]' } }, required: ['provinces'] },
+    execute: function(i){ var I = window.__INSIGHT; if (!I) throw new Error('Chưa có số liệu'); return { so_sanh: I.compare((i.provinces || []).map(function(x){ return String(x).toUpperCase(); }).slice(0, 10)) }; } }
+];
+var ALLOW = ['dataset_info', 'kpi_summary', 'province_ranking', 'daily_trend', 'top_causes', 'terminal_device_stats', 'assessment'];
+function aiTools(){
+  var T = baseTools(), list = [];
+  ALLOW.forEach(function(n){ var t = T[n]; if (t) list.push({ name: t.name, description: t.description, parameters: t.inputSchema || { type: 'object', properties: {} }, execute: t.execute }); });
+  return list.concat(EXTRA);
+}
+function runTool(name, args){
+  var t = aiTools().filter(function(x){ return x.name === name; })[0];
+  if (!t) return { loi: 'Công cụ không được phép: ' + name };
+  try { var s = JSON.stringify(clean(t.execute(args || {}))); var m = cfg().maxToolChars; return s.length > m ? s.slice(0, m) + '…(cắt bớt)' : s; }
+  catch(e){ return JSON.stringify({ loi: String(e && e.message || e) }); }
+}
+window.__AI_TOOLS = { list: aiTools, run: runTool, clean: clean };
+
+/* ---------- Gọi AI qua máy chủ trung gian (giao thức trung lập) ----------
+   Gửi:  { task: 'chat'|'report', messages: [{role:'user'|'assistant'|'tool', content, tool_calls?, tool_call_id?, name?}], tools: [{name, description, parameters}] }
+   Nhận: { text: '...', tool_calls: [{ id, name, arguments: {...} }] } */
+function callAI(task, messages, tools, signal){
+  var c = cfg();
+  if (c.provider === 'mock') return Promise.resolve(mock(task, messages, tools));
+  var ctl = new AbortController(), tm = setTimeout(function(){ ctl.abort(); }, c.timeoutMs);
+  if (signal) signal.addEventListener('abort', function(){ ctl.abort(); });
+  return fetch(c.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+    body: JSON.stringify({ task: task, messages: messages, tools: (tools || []).map(function(t){ return { name: t.name, description: t.description, parameters: t.parameters }; }) }) })
+  .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || ('Máy chủ AI trả lỗi ' + r.status)); return j; }); })
+  .finally(function(){ clearTimeout(tm); });
+}
+
+/* ---------- AI giả lập: thử giao diện và vòng lặp agent khi chưa có AI thật ---------- */
+function mock(task, messages){
+  var last = messages[messages.length - 1];
+  if (task === 'report') return { text: '> **[AI giả lập]** Nội dung dưới đây là bản nháp tự động, chưa phải AI viết.\n\n' + draftReport(JSON.parse(last.content.split('DỮ LIỆU:')[1] || '{}')) };
+  if (last.role === 'user'){
+    var q = last.content.toLowerCase(), calls = [{ id: 'm1', name: 'kpi_summary', arguments: {} }];
+    if (/hạng|xếp|tỉnh/.test(q)) calls.push({ id: 'm2', name: 'province_ranking', arguments: {} });
+    if (/cảnh báo|bất thường|biến động/.test(q)) calls.push({ id: 'm3', name: 'alerts_and_notes', arguments: {} });
+    if (/nguyên nhân/.test(q)) calls.push({ id: 'm4', name: 'top_causes', arguments: { n: 5 } });
+    return { text: '', tool_calls: calls };
+  }
+  var outs = []; for (var i = messages.length - 1; i >= 0 && messages[i].role === 'tool'; i--) outs.unshift(messages[i]);
+  var k = null; outs.forEach(function(o){ if (o.name === 'kpi_summary'){ try { k = JSON.parse(o.content); } catch(e){} } });
+  var t = '**[AI giả lập]** Đã gọi ' + outs.length + ' công cụ: ' + outs.map(function(o){ return o.name; }).join(', ') + '.';
+  if (k && k.chi_tieu) t += '\nKỳ ' + k.ky + ', tỉnh ' + k.tinh + ': tỷ lệ đúng hạn **' + (k.chi_tieu.ty_le_dung_han_pct == null ? '—' : nf2.format(k.chi_tieu.ty_le_dung_han_pct) + '%') + '**, tiếp nhận ' + nf0.format(k.chi_tieu.tiep_nhan) + ', tồn quá hạn ' + nf0.format(k.chi_tieu.ton_qua_han) + '.';
+  return { text: t + '\nKhi nối AI thật, câu trả lời sẽ do AI viết từ các số liệu này.' };
+}
+
+/* ---------- Trợ lý tra cứu dùng AI agent ---------- */
+var HIST = [], BUSY = false, CTRL = null;
+function chat(q, add, fallback){
+  if (BUSY) return;
+  BUSY = true; $('chatSend').disabled = true;
+  var box = add('a', 'Đang hỏi ' + label() + '…');
+  var ST = A().ST, tools = aiTools();
+  var ctx = '[Bối cảnh trang] Kỳ đang xem: ' + A().periodText() + '; tỉnh: ' + (ST.prov === '*' ? 'tất cả' : ST.prov) + '; dịch vụ: ' + (ST.service === '*' ? 'tất cả' : ST.service) + '; ngày dữ liệu: ' + XL.fmtDate(ST.dataDate) + '; mục tiêu tỷ lệ đúng hạn: ' + A().curTarget() + '%.';
+  var msgs = HIST.slice(-10).concat([{ role: 'user', content: ctx + '\n\nCâu hỏi: ' + q }]), used = [];
+  CTRL = new AbortController();
+  var step = 0, max = cfg().maxSteps;
+  function loop(){
+    if (step++ >= max) return Promise.resolve({ text: 'Đã dừng sau ' + max + ' lượt gọi công cụ. Hãy hỏi cụ thể hơn.' });
+    return callAI('chat', msgs, tools, CTRL.signal).then(function(r){
+      var calls = (r && r.tool_calls) || [];
+      if (!calls.length) return r;
+      msgs.push({ role: 'assistant', content: r.text || '', tool_calls: calls });
+      box.innerHTML = esc('Đang tra số liệu: ' + calls.map(function(c){ return c.name; }).join(', ') + '…');
+      calls.forEach(function(c){ used.push(c.name); var a = c.arguments; if (typeof a === 'string'){ try { a = JSON.parse(a); } catch(e){ a = {}; } } msgs.push({ role: 'tool', tool_call_id: c.id, name: c.name, content: runTool(c.name, a) }); });
+      return loop();
+    });
+  }
+  loop().then(function(r){
+    var txt = (r && r.text) || '(AI không trả lời)';
+    box.innerHTML = window.__chatFmt(txt) + (used.length ? '<small class="ai-src">Nguồn: ' + esc(uniq(used).join(', ')) + ' · ' + esc(label()) + '</small>' : '');
+    HIST.push({ role: 'user', content: q }, { role: 'assistant', content: txt });
+  }, function(e){
+    var why = e && e.name === 'AbortError' ? 'quá thời gian chờ' : (e && e.message || e);
+    var fb; try { fb = fallback(q); } catch(x){ fb = 'Không tra cứu được: ' + (x && x.message || x); }
+    box.innerHTML = '<small class="ai-src">AI chưa trả lời được (' + esc(why) + '), dưới đây là trả lời từ bộ tra cứu offline.</small>' + window.__chatFmt(fb);
+  }).then(function(){ BUSY = false; $('chatSend').disabled = false; $('chatLog').scrollTop = 1e9; });
+}
+function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); }
+function reset(){ if (CTRL) CTRL.abort(); HIST = []; }
+window.__AI = { on: on, cfg: cfg, label: label, chat: chat, reset: reset, call: callAI };
+
+/* ---------- Báo cáo AI ---------- */
+var DAY = 864e5;
+function dstr(t){ return XL.fmtDate(t); }
+function periodOf(kind, anchor){
+  var to = anchor, from = anchor, name;
+  if (kind === 'ngay'){ name = 'Báo cáo ngày ' + dstr(to); }
+  else if (kind === 'tuan'){ from = XL.addDays(anchor, -6); name = 'Báo cáo tuần ' + dstr(from) + ' – ' + dstr(to); }
+  else if (kind === 'thang'){ var d = new Date(anchor); from = XL.mkLocal(d.getFullYear(), d.getMonth() + 1, 1); name = 'Báo cáo tháng ' + (d.getMonth() + 1) + '/' + d.getFullYear() + ' (lũy kế đến ' + dstr(to) + ')'; }
+  else { from = A().ST.from; to = A().ST.to; name = 'Báo cáo kỳ ' + A().periodText(); }
+  var len = Math.round((XL.dayStart(to) - XL.dayStart(from)) / DAY) + 1;
+  return { from: from, to: to, name: name, prevFrom: XL.addDays(from, -len), prevTo: XL.addDays(from, -1), len: len };
+}
+function bundle(kind, anchor, prov){
+  var P = periodOf(kind, anchor), T = baseTools(), f = dstr(P.from), t = dstr(P.to), pv = prov || 'ALL';
+  var ex = function(n, a){ try { return clean(T[n].execute(a)); } catch(e){ return { loi: String(e && e.message || e) }; } };
+  var rk = ex('province_ranking', { from: f, to: t }), rows = (rk && rk.xep_hang) || rk.tinh || null;
+  var b = { bao_cao: P.name, loai: kind, tu_ngay: f, den_ngay: t, tinh: pv === 'ALL' ? 'Toàn quốc (34 tỉnh/thành)' : pv,
+    muc_tieu_ty_le_dung_han_pct: A().curTarget(),
+    chi_tieu: ex('kpi_summary', { from: f, to: t, province: pv }),
+    chi_tieu_ky_truoc: ex('kpi_summary', { from: dstr(P.prevFrom), to: dstr(P.prevTo), province: pv }),
+    xep_hang_tinh: rk,
+    dien_bien_theo_ngay: P.len > 1 && P.len <= 62 ? ex('daily_trend', { from: f, to: t, province: pv }) : null,
+    nguyen_nhan: ex('top_causes', { from: f, to: t, province: pv, n: 10 }),
+    thiet_bi_dau_cuoi: ex('terminal_device_stats', { from: f, to: t, province: pv })
+  };
+  if (kind === 'ky' && window.__INSIGHT){ b.canh_bao_tu_dong = window.__INSIGHT.text('alerts'); b.nhan_xet_tu_dong = window.__INSIGHT.text('notes'); }
+  return b;
+}
+function pct(v){ return v == null ? '—' : nf2.format(v) + '%'; }
+function rankRows(rk){ if (!rk) return []; var k = Object.keys(rk).filter(function(x){ return Array.isArray(rk[x]); })[0]; return k ? rk[k] : []; }
+function draftReport(b){
+  var k = (b.chi_tieu && b.chi_tieu.chi_tieu) || {}, p = (b.chi_tieu_ky_truoc && b.chi_tieu_ky_truoc.chi_tieu) || {};
+  var L = ['# ' + (b.bao_cao || 'Báo cáo XLDV Fiber'), '', '_Phạm vi: ' + b.tinh + ', từ ' + b.tu_ngay + ' đến ' + b.den_ngay + '. Mục tiêu tỷ lệ đúng hạn ' + b.muc_tieu_ty_le_dung_han_pct + '%._', '', '## 1. Tổng quan chỉ tiêu', '',
+    '| Chỉ tiêu | Kỳ này | Kỳ trước |', '|---|---|---|',
+    '| Tiếp nhận | ' + nf0.format(k.tiep_nhan || 0) + ' | ' + nf0.format(p.tiep_nhan || 0) + ' |',
+    '| Hoàn thành | ' + nf0.format(k.hoan_thanh || 0) + ' | ' + nf0.format(p.hoan_thanh || 0) + ' |',
+    '| Tỷ lệ đúng hạn | ' + pct(k.ty_le_dung_han_pct) + ' | ' + pct(p.ty_le_dung_han_pct) + ' |',
+    '| Tồn quá hạn cuối kỳ | ' + nf0.format(k.ton_qua_han || 0) + ' | ' + nf0.format(p.ton_qua_han || 0) + ' |',
+    '| Thời gian xử lý TB (giờ) | ' + (k.tg_xu_ly_tb_gio == null ? '—' : nf2.format(k.tg_xu_ly_tb_gio)) + ' | ' + (p.tg_xu_ly_tb_gio == null ? '—' : nf2.format(p.tg_xu_ly_tb_gio)) + ' |', ''];
+  var rr = rankRows(b.xep_hang_tinh).filter(function(r){ return r.rate != null || r.ty_le_pct != null; });
+  var rate = function(r){ return r.rate != null ? r.rate : r.ty_le_pct; };
+  if (rr.length){
+    L.push('## 2. Xếp hạng tỉnh/thành', '', '- Cao nhất: ' + rr.slice(0, 5).map(function(r){ return (r.prov || r.tinh) + ' ' + pct(rate(r)); }).join(', ') + '.', '- Thấp nhất: ' + rr.slice(-5).reverse().map(function(r){ return (r.prov || r.tinh) + ' ' + pct(rate(r)); }).join(', ') + '.');
+    var miss = rr.filter(function(r){ return rate(r) < b.muc_tieu_ty_le_dung_han_pct; }).length; L.push('- Số tỉnh chưa đạt mục tiêu: **' + miss + '/' + rr.length + '**.', '');
+  }
+  var nn = (b.nguyen_nhan && b.nguyen_nhan.nguyen_nhan) || [];
+  if (nn.length){ L.push('## 3. Nguyên nhân sự cố chủ yếu', ''); nn.slice(0, 5).forEach(function(x, i){ L.push((i + 1) + '. ' + x.nguyen_nhan + ' (' + (x.linh_vuc || x.nhom || '') + '): ' + nf0.format(x.so_phieu) + ' phiếu'); }); L.push(''); }
+  var tb = b.thiet_bi_dau_cuoi || {};
+  if (tb.phieu_thiet_bi_dau_cuoi != null){ L.push('## 4. Thiết bị đầu cuối', '', '- Phiếu lỗi thiết bị đầu cuối: **' + nf0.format(tb.phieu_thiet_bi_dau_cuoi) + '** trên ' + nf0.format(tb.tiep_nhan || 0) + ' phiếu tiếp nhận.'); var cl = tb.chung_loai || tb.goi_y_tu_khoa_chung_loai || []; if (cl.length) L.push('- Chủng loại/từ khóa nhiều nhất: ' + cl.slice(0, 5).map(function(x){ return x.ten + ' (' + x.so_phieu + ')'; }).join(', ') + '.'); L.push(''); }
+  L.push('## 5. Đánh giá và kiến nghị', '', '- (Bản nháp tự động: phần đánh giá, nguyên nhân sâu và kiến nghị sẽ do AI viết khi đã kết nối AI.)');
+  return L.join('\n');
+}
+window.__AI.draftReport = draftReport; window.__AI.bundle = bundle;
+
+function md(s){
+  var out = [], lines = String(s || '').split(/\r?\n/), i = 0, inl = function(t){ return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\W)_([^_]+)_(?=\W|$)/g, '$1<i>$2</i>'); };
+  while (i < lines.length){
+    var l = lines[i];
+    if (/^\s*\|/.test(l)){ var rows = []; while (i < lines.length && /^\s*\|/.test(lines[i])){ rows.push(lines[i]); i++; }
+      rows = rows.filter(function(r){ return !/^\s*\|[\s:|-]+\|\s*$/.test(r); }).map(function(r){ return r.trim().replace(/^\||\|$/g, '').split('|').map(function(c){ return c.trim(); }); });
+      out.push('<table>' + rows.map(function(r, j){ return '<tr>' + r.map(function(c){ return j ? '<td>' + inl(c) + '</td>' : '<th>' + inl(c) + '</th>'; }).join('') + '</tr>'; }).join('') + '</table>'); continue; }
+    var m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))){ var h = Math.min(m[1].length + 1, 4); out.push('<h' + h + '>' + inl(m[2]) + '</h' + h + '>'); i++; continue; }
+    if (/^\s*([-*•]|\d+[.)])\s+/.test(l)){ var ol = /^\s*\d/.test(l), it = []; while (i < lines.length && /^\s*([-*•]|\d+[.)])\s+/.test(lines[i])){ it.push('<li>' + inl(lines[i].replace(/^\s*([-*•]|\d+[.)])\s+/, '')) + '</li>'); i++; } out.push((ol ? '<ol>' : '<ul>') + it.join('') + (ol ? '</ol>' : '</ul>')); continue; }
+    if (/^>\s?/.test(l)){ out.push('<blockquote>' + inl(l.replace(/^>\s?/, '')) + '</blockquote>'); i++; continue; }
+    if (!l.trim()){ i++; continue; }
+    out.push('<p>' + inl(l) + '</p>'); i++;
+  }
+  return out.join('\n');
+}
+window.__AI.md = md;
+
+var DOC_CSS = 'body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.45;color:#000}h2{font-size:16pt;text-align:center;margin:0 0 8pt}h3{font-size:13.5pt;margin:12pt 0 4pt}h4{font-size:13pt;margin:8pt 0 4pt}table{border-collapse:collapse;margin:6pt 0}td,th{border:1px solid #444;padding:3pt 7pt;font-size:12pt}th{background:#e8eef4}blockquote{margin:6pt 0;padding:4pt 8pt;border-left:3px solid #999;color:#444}';
+function reportHTML(title){ return '<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + DOC_CSS + '</style></head><body>' + $('aiRepOut').innerHTML + '</body></html>'; }
+function fileBase(){ return (LASTREP ? LASTREP.name : 'Bao cao XLDV Fiber').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
+function dl(name, blob){ var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 1500); }
+var LASTREP = null, RCTRL = null;
+function setMsg(t, err){ var m = $('aiRepMsg'); m.textContent = t; m.className = 'note-s' + (err ? ' ai-err' : ''); }
+function makeReport(){
+  if (!A() || !A().DS){ setMsg('Chưa có dữ liệu.', true); return; }
+  var kind = $('aiRepKind').value, anc = $('aiRepDate').value, prov = $('aiRepProv').value;
+  var m = anc.match(/^(\d{4})-(\d{2})-(\d{2})$/), anchor = m ? XL.mkLocal(+m[1], +m[2], +m[3]) : A().ST.to;
+  var b; try { b = bundle(kind, anchor, prov); } catch(e){ setMsg('Không lấy được số liệu: ' + (e && e.message || e), true); return; }
+  LASTREP = { name: b.bao_cao, data: b };
+  var showDraft = function(note){ $('aiRepOut').innerHTML = md(draftReport(b)); $('aiRepOut').hidden = false; $('aiRepAct').hidden = false; setMsg(note); };
+  if (!on()){ showDraft('Đang tắt AI (chưa cấu hình ai-config.js), đây là bản nháp tự động từ số liệu. Có thể sửa trực tiếp rồi tải về.'); return; }
+  var extra = ($('aiRepExtra').value || '').trim(), c = cfg();
+  var prompt = 'Viết ' + b.bao_cao.toLowerCase() + ' về xử lý dịch vụ (XLDV) Fiber, phạm vi ' + b.tinh + '. Dùng đúng số liệu trong DỮ LIỆU, không tự đặt số. Trình bày Markdown tiếng Việt, gồm: 1. Tổng quan chỉ tiêu (bảng so với kỳ trước); 2. Xếp hạng tỉnh/thành và các tỉnh chưa đạt mục tiêu; 3. Diễn biến, biến động bất thường; 4. Nguyên nhân sự cố chủ yếu; 5. Lỗi thiết bị đầu cuối, chủng loại; 6. Đánh giá chung và kiến nghị cụ thể.' + (c.reportExtra ? '\nYêu cầu chung: ' + c.reportExtra : '') + (extra ? '\nYêu cầu thêm của người dùng: ' + extra : '') + '\n\nDỮ LIỆU:' + JSON.stringify(b);
+  $('aiRepGo').disabled = true; setMsg('Đang gửi số liệu tổng hợp cho ' + label() + ' viết báo cáo…');
+  RCTRL = new AbortController();
+  callAI('report', [{ role: 'user', content: prompt }], [], RCTRL.signal).then(function(r){
+    if (!r || !r.text) throw new Error('AI không trả về nội dung');
+    $('aiRepOut').innerHTML = md(r.text); $('aiRepOut').hidden = false; $('aiRepAct').hidden = false;
+    setMsg('Báo cáo do ' + label() + ' viết lúc ' + new Date().toLocaleTimeString('vi-VN') + '. Kiểm tra lại số liệu, có thể sửa trực tiếp trước khi tải về.');
+  }).catch(function(e){ showDraft('AI chưa viết được (' + (e && e.name === 'AbortError' ? 'quá thời gian chờ' : (e && e.message || e)) + '). Đã tạo bản nháp tự động thay thế.'); })
+  .then(function(){ $('aiRepGo').disabled = false; });
+}
+function initReport(){
+  var v = document.getElementById('v-bao-cao-ai'); if (!v) return;
+  var s = document.createElement('section'); s.className = 'panel aiRep';
+  s.innerHTML = '<div class="aiRep-f">'
+    + '<label>Loại báo cáo<select id="aiRepKind"><option value="ngay">Ngày</option><option value="tuan">Tuần (7 ngày đến ngày chọn)</option><option value="thang">Tháng (lũy kế đến ngày chọn)</option><option value="ky">Theo kỳ đang chọn trên trang</option></select></label>'
+    + '<label>Ngày báo cáo<input type="date" id="aiRepDate"></label>'
+    + '<label>Phạm vi<select id="aiRepProv"><option value="ALL">Toàn quốc (34 tỉnh/thành)</option></select></label>'
+    + '<label class="w">Yêu cầu thêm cho AI (tùy chọn)<textarea id="aiRepExtra" rows="2" placeholder="Ví dụ: nhấn mạnh các tỉnh tụt hạng, viết ngắn trong 1 trang"></textarea></label>'
+    + '<div class="w"><button type="button" class="btn aiBtn" id="aiRepGo">Tạo báo cáo</button> <span id="aiRepMode" class="note-s"></span></div></div>'
+    + '<p id="aiRepMsg" class="note-s"></p>'
+    + '<div id="aiRepAct" hidden><button type="button" class="btn" id="aiRepDoc">Tải Word</button> <button type="button" class="btn" id="aiRepPdf">In / Lưu PDF</button> <button type="button" class="btn" id="aiRepCopy">Sao chép</button></div>'
+    + '<article id="aiRepOut" class="aiRepOut" contenteditable="true" spellcheck="false" hidden></article>'
+    + '<p class="note-s">Chỉ số liệu tổng hợp theo tỉnh/ngày/nguyên nhân được gửi cho AI; không gửi mã phiếu, mã thuê bao, ghi chú hay lý do tồn.</p>';
+  v.appendChild(s);
+  var sel = $('aiRepProv'); (window.__PROVINCES || []).forEach(function(p){ var o = document.createElement('option'); o.value = p[0]; o.textContent = p[0] + ' – ' + p[1]; sel.appendChild(o); });
+  var sync = function(){ try { var t = new Date(A().ST.to); $('aiRepDate').value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); } catch(e){} };
+  sync(); var prev = window.__onRender; window.__onRender = function(){ if (prev) prev.apply(this, arguments); if (!$('aiRepDate').dataset.touched) sync(); };
+  $('aiRepDate').addEventListener('change', function(){ this.dataset.touched = 1; });
+  $('aiRepMode').textContent = on() ? 'Đang dùng: ' + label() : 'AI đang tắt: sẽ tạo bản nháp tự động (xem Hướng dẫn sử dụng để bật AI).';
+  $('aiRepGo').onclick = makeReport;
+  $('aiRepDoc').onclick = function(){ dl(fileBase() + '.doc', new Blob(['﻿', reportHTML(LASTREP ? LASTREP.name : '')], { type: 'application/msword' })); };
+  $('aiRepPdf').onclick = function(){ var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f); var d = f.contentWindow.document; d.open(); d.write(reportHTML(LASTREP ? LASTREP.name : '')); d.close(); setTimeout(function(){ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function(){ f.remove(); }, 2000); }, 300); };
+  $('aiRepCopy').onclick = function(){ var t = $('aiRepOut').innerText; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ setMsg('Đã sao chép nội dung báo cáo.'); }, function(){ setMsg('Không sao chép được, hãy bôi đen và Ctrl+C.', true); }); };
+}
+function initChatBadge(){ var sm = document.querySelector('#chat header small'); if (sm && on()) sm.textContent = 'Dùng ' + label() + ', số liệu tổng hợp từ trang; lỗi thì tự trả lời offline'; }
+function start(){ initReport(); initChatBadge(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
 </body>
 </html>
