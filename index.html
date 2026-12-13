@@ -226,6 +226,14 @@ table.rank .rk.bot{color:var(--late)}
 .rbar{position:relative;height:16px;background:var(--line-soft);border-radius:3px;min-width:120px}
 .rbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--vnpt)}
 .rbar i.bad{background:var(--late)}
+.mr-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.mr-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+.mr-tabs button.on{background:var(--vnpt);border-color:var(--vnpt);color:#fff;font-weight:700}
+.mr-tabs button small{opacity:.8;font-weight:400}
+.mr-d{font-size:12.5px;font-weight:700;white-space:nowrap}.mr-d.up{color:var(--ok)}.mr-d.dn{color:var(--late)}.mr-d.eq,.mr-d.na{color:var(--muted);font-weight:400}
+table.mr-mx th.mo{cursor:pointer;text-align:center}table.mr-mx th.mo.on{text-decoration:underline}
+table.mr-mx td.mc{text-align:center;white-space:nowrap}table.mr-mx td.mc b{display:inline-block;min-width:26px}
+table.mr-mx td.mc.ok{background:var(--ok-bg)}table.mr-mx td.mc.bad{background:var(--late-bg)}table.mr-mx td.mc span{font-size:12px;color:var(--muted);margin-left:4px}
 .rbar s{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink);opacity:.55}
 .provlink{background:none;border:0;padding:0;color:var(--vnpt);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .tb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:8px 0 6px}
@@ -357,13 +365,13 @@ table.rank .rk.bot{color:var(--late)}
   <details class="box assess" id="assessBox" open>
     <summary>Đánh giá sơ bộ <span id="assessSum"></span></summary>
     <div class="as-bar">
-      <label class="tgt" title="Đạt khi tỷ lệ lớn hơn hẳn mục tiêu; đúng bằng là chưa đạt. Thay đổi chỉ áp dụng trong phiên làm việc.">Mục tiêu tỷ lệ đúng hạn (&gt; %) <input type="number" id="tgtIn" min="0" max="100" step="0.1" value="90" inputmode="decimal"></label>
+      <label class="tgt" title="Đạt khi tỷ lệ lớn hơn hẳn mục tiêu; đúng bằng là chưa đạt. Thay đổi chỉ áp dụng trong phiên làm việc.">Mục tiêu tỷ lệ đúng hạn (&gt; %) <input type="number" id="tgtIn" min="0" max="100" step="0.1" value="97" inputmode="decimal"></label>
       <button class="btn" id="btnCopy" type="button">Sao chép đánh giá</button>
       <span class="copymsg" id="copyMsg" role="status"></span>
     </div>
     <p class="as-note">Đánh giá tự động theo quy tắc, chạy trên máy, cần cán bộ xác minh trước khi báo cáo. <a href="#" id="rulesLink">Xem quy ước ngưỡng</a></p>
     <div class="as-grid">
-      <section><h3 id="as1T">1. Biến động bất thường và so với mục tiêu &gt; 90%</h3><div id="as1"></div></section>
+      <section><h3 id="as1T">1. Biến động bất thường và so với mục tiêu &gt; 97%</h3><div id="as1"></div></section>
       <section><h3>2. Nguyên nhân và mạng lưới</h3><div id="as2"></div></section>
     </div>
   </details>
@@ -381,7 +389,7 @@ table.rank .rk.bot{color:var(--late)}
       <li>Tỷ lệ đúng hạn = 100 × đạt / (hoàn thành + tồn cuối kỳ). Mẫu số bằng 0 hiển thị “—”. Tiếp nhận là chỉ tiêu riêng, không vào mẫu số.</li>
       <li>Phiếu có lỗi ngày hoặc xung đột giữa các dòng cùng ID (tỉnh, thuê bao, mốc thời gian) không được tự chọn giá trị: phiếu bị loại khỏi chỉ tiêu và liệt kê ở mục Kiểm tra dữ liệu.</li>
       <li>Kết quả tồn chỉ khẳng định trên phạm vi dữ liệu đã nhập; bản trích xuất có thể thiếu lịch sử.</li>
-      <li>Mục tiêu tỷ lệ đúng hạn các dịch vụ: &gt; 90% (đúng 90% là chưa đạt). Số phiếu đạt cần thêm = phần nguyên(mục tiêu × mẫu số) + 1 − số đạt.</li>
+      <li>Mục tiêu tỷ lệ đúng hạn các dịch vụ: &gt; 97% (đúng 97% là chưa đạt). Số phiếu đạt cần thêm = phần nguyên(mục tiêu × mẫu số) + 1 − số đạt.</li>
       <li>Đánh giá sơ bộ – ngày đủ dữ liệu: ngày có ít nhất một phiếu hoàn thành trong dữ liệu; chỉ ngày đủ dữ liệu được đánh giá và làm mốc so sánh. Mốc so sánh: trung bình 7 ngày liền trước, cần ≥ 3 ngày hợp lệ.</li>
       <li>Ngưỡng tăng đột biến: tiếp nhận ≥ 1,5 lần và +10 phiếu; thời gian xử lý TB ≥ 1,5 lần và +1 giờ (ngày xét ≥ 10 phiếu, ngày mốc ≥ 5); tỷ lệ đúng hạn giảm ≥ 10 điểm % (mẫu số ≥ 20; ngày mốc mẫu số ≥ 20 và ≥ 5 phiếu hoàn thành); tồn quá hạn tăng ≥ 20% và ≥ 10 phiếu so với 00:00 ngày xét. Mức Cao khi ≥ 2 lần hoặc giảm ≥ 20 điểm %.</li>
       <li>So với mục tiêu: báo toàn phạm vi lọc và từng tỉnh (mẫu số ≥ 20); mức Cao khi thấp hơn ≥ 10 điểm %. So sánh giữa tỉnh (≥ 3 tỉnh, mức Theo dõi): tiếp nhận ≥ 1,5 lần trung vị và +10; thời gian TB ≥ 1,5 lần trung vị và +1 giờ; tỷ lệ đúng hạn thấp hơn trung vị ≥ 10 điểm %; tỷ lệ tồn quá hạn cao hơn trung vị ≥ 15 điểm %.</li>
@@ -398,6 +406,20 @@ table.rank .rk.bot{color:var(--late)}
     <div class="rank-sum" id="rankSum"></div>
     <div class="tbl-wrap"><table class="t rank" id="rankTbl"></table></div>
     <p class="scope">Tỷ lệ = 100 × số ID hoàn thành đạt / (hoàn thành trong kỳ + tồn cuối kỳ), cùng công thức với ô chỉ tiêu. Bằng tỷ lệ thì tỉnh có mẫu số lớn hơn xếp trên. Bấm tên tỉnh để lọc toàn trang theo tỉnh đó.</p>
+  </section>
+
+  <section class="panel xpanel" id="monthPanel">
+    <div class="xhead">
+      <div><h2>Xếp hạng tỉnh theo tháng về tỷ lệ xử lý sự cố đạt</h2><p class="scope" id="mrScope"></p></div>
+      <div class="xtools"><label class="xchk"><input type="checkbox" id="mrMinOn" checked> Chỉ xếp hạng tỉnh có mẫu số ≥ <input type="number" id="mrMin" value="20" min="0" step="1"></label></div>
+    </div>
+    <div class="mr-tabs" id="mrTabs" role="tablist" aria-label="Chọn tháng"></div>
+    <div class="rank-sum" id="mrSum"></div>
+    <div class="tbl-wrap"><table class="t rank" id="mrTbl"></table></div>
+    <h3 class="sub" style="margin-top:18px">Tổng hợp hạng và tỷ lệ các tháng</h3>
+    <p class="scope">Mỗi ô: hạng trong tháng · tỷ lệ đạt. Nền xanh: đạt mục tiêu, nền đỏ: chưa đạt. Bấm tiêu đề tháng để sắp xếp theo tháng đó.</p>
+    <div class="tbl-wrap"><table class="t rank mr-mx" id="mrMx"></table></div>
+    <p class="scope">Mỗi tháng tính như một kỳ riêng từ ngày 01 đến cuối tháng (tháng chưa hết tính lũy kế đến ngày trước Ngày dữ liệu). Tỷ lệ đạt = 100 × số ID hoàn thành đúng hạn / (hoàn thành trong tháng + tồn cuối tháng), cùng công thức với mục Tỷ lệ XLDV đúng hạn. Áp dụng bộ lọc dịch vụ và nhóm khách hàng; luôn xếp hạng trên tất cả tỉnh. Bằng tỷ lệ thì tỉnh có mẫu số lớn hơn xếp trên.</p>
   </section>
 
   <section class="panel xpanel" id="tbPanel">
@@ -470,6 +492,7 @@ var $ = function(id){ return document.getElementById(id); };
 var ico = {
   home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   rate:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  month:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',
   recv:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   cause:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 4"/>',
   tb:'<rect x="3" y="6" width="18" height="10" rx="2"/><path d="M7 20h10M12 16v4M7 11h.01M11 11h.01"/>',
@@ -482,6 +505,7 @@ var ico = {
 var VIEWS = [
   ['tong-quan','Tổng quan','home','Chỉ tiêu chính và đánh giá sơ bộ, biến động bất thường'],
   ['ty-le-dung-han','Tỷ lệ XLDV đúng hạn','rate','Xếp hạng 34 tỉnh/thành và diễn biến tỷ lệ theo ngày'],
+  ['xep-hang-thang','Xếp hạng tỉnh theo tháng','month','Xếp hạng 34 tỉnh/thành theo từng tháng về tỷ lệ xử lý sự cố đạt (đúng hạn), so với mục tiêu'],
   ['tiep-nhan','Tiếp nhận & thời gian xử lý','recv','Số phiếu tiếp nhận và thời gian xử lý trung bình theo tỉnh, theo ngày'],
   ['nguyen-nhan','Nguyên nhân sự cố','cause','15 nguyên nhân nhiều nhất trên tập phiếu tiếp nhận'],
   ['thiet-bi','Lỗi thiết bị đầu cuối','tb','Nguyên nhân, tỉnh và diễn biến lỗi thiết bị đầu cuối'],
@@ -504,7 +528,7 @@ function mv(view, el){ if (el) V[view].appendChild(el); }
 var charts = document.querySelector('.grid2:not(.tight)'), cp = charts ? charts.children : [];
 var pRecv = cp[0], pRate = cp[1], pAvg = cp[2], pCause = cp[3];
 mv('tong-quan', $('kpis')); mv('tong-quan', $('assessBox'));
-mv('ty-le-dung-han', $('rankPanel')); mv('ty-le-dung-han', pRate);
+mv('ty-le-dung-han', $('rankPanel')); mv('ty-le-dung-han', pRate); mv('xep-hang-thang', $('monthPanel'));
 var g2 = document.createElement('div'); g2.className = 'grid2'; g2.appendChild(pRecv); g2.appendChild(pAvg); mv('tiep-nhan', g2);
 mv('nguyen-nhan', pCause);
 var types = $('tbTypes') && $('tbTypes').parentNode;
@@ -512,7 +536,7 @@ mv('thiet-bi', $('tbPanel'));
 if (types){ var tp = document.createElement('section'); tp.className = 'panel xpanel'; tp.appendChild(types); V['chung-loai'].appendChild(tp); }
 mv('chi-tiet', $('detail'));
 mv('kiem-tra', $('invBox')); mv('kiem-tra', $('rulesBox')); mv('kiem-tra', $('testBox'));
-(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Tìm nhanh</b> (ô tìm kiếm trên cùng, phím tắt /): gõ từ khóa có dấu hoặc không dấu như tên tỉnh (ha noi, sai gon), tỷ lệ đạt, tồn quá hạn, nguyên nhân (treo, cáp quang), thiết bị đầu cuối, chủng loại, mã phiếu; chọn gợi ý để mở đúng mục, lọc tỉnh hoặc xem danh sách phiếu. Ô tìm trong Chi tiết phiếu cũng lọc được theo tỉnh, nguyên nhân, chủng loại, đạt/quá hạn. <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cảnh báo và nhận xét tự động</h3><p><b>Cảnh báo tự động</b> ở đầu trang so sánh kỳ đang chọn với kỳ trước (cùng số ngày, liền trước): tỉnh tụt hạng từ 5 bậc trở lên, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến (tăng ít nhất 20 phiếu và gấp 1,5 lần ở một tỉnh, hoặc tăng từ 30% toàn phạm vi). <b>Nhận xét tự động</b> trong mục Tổng quan tóm tắt chỉ tiêu, xu hướng, tỉnh dẫn đầu/thấp nhất, nguyên nhân chính và lỗi thiết bị đầu cuối. Đổi ngày hoặc tỉnh ở thanh lọc thì cảnh báo và nhận xét tự tính lại. Trợ lý tra cứu hiểu thêm các câu như “cảnh báo”, “nhận xét”, “so sánh Hà Nội với TP.HCM”, “tỉnh nào tồn quá hạn nhiều nhất”, “thời gian xử lý lâu nhất”.</p><h3>3. Trợ lý dùng AI và Báo cáo AI</h3><ul><li><b>Trợ lý tra cứu</b>: khi đã bật AI, câu hỏi tự do được AI trả lời; AI tự gọi các công cụ số liệu (chỉ tiêu, xếp hạng 34 tỉnh, xu hướng, nguyên nhân, thiết bị đầu cuối, cảnh báo) rồi viết câu trả lời, cuối câu ghi nguồn công cụ. Nếu AI lỗi hoặc chưa bật, trợ lý tự trả lời bằng bộ tra cứu offline.</li><li><b>Báo cáo AI</b> (mục bên trái): chọn loại báo cáo ngày, tuần (7 ngày đến ngày chọn), tháng (lũy kế đến ngày chọn) hoặc theo kỳ đang chọn, chọn phạm vi toàn quốc hoặc một tỉnh, bấm <b>Tạo báo cáo</b>. Báo cáo có thể sửa trực tiếp trên trang rồi bấm <b>Tải Word (.docx)</b> hoặc <b>In / Lưu PDF</b>. Bố cục theo Mẫu báo cáo: 3.2.1 Kết quả xử lý, 3.2.2 Nguyên nhân và phương án (a nhóm nguyên nhân, b thiết bị đầu cuối, c độ chính xác dữ liệu đóng phiếu), 3.2.3 Xếp hạng 34 tỉnh, 3.2.4 Kiến nghị, Phụ lục biểu đồ C1–C4. Bảng và biểu đồ tính từ số liệu, AI chỉ viết phần nhận xét; khi chưa bật AI, phần nhận xét là bản nháp tự động.</li><li>Chỉ số liệu tổng hợp được gửi cho AI, không gửi mã phiếu, mã thuê bao, ghi chú, lý do tồn. Số liệu do AI viết cần kiểm tra lại trước khi gửi đi.</li><li>Bật AI: người quản trị điền tệp <b>ai-config.js</b> và máy chủ trung gian <b>api/ai.js</b> theo README trên GitHub. Khóa API chỉ đặt ở máy chủ, không đặt trong trang.</li></ul><h3>4. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><p><b>Cách nhanh, không cần GitHub</b> (khi đã cài máy chủ theo README): bấm <b>Quản trị</b> trên đầu trang, đăng nhập, mở tab <b>Cập nhật dữ liệu</b>, bấm <b>Chọn Excel và đăng</b>. Trang cộng dồn, lọc trùng theo ID báo hỏng, bỏ cột Mã thuê bao, Lý do tồn, Ghi chú rồi đăng; mọi người mở lại trang là thấy số liệu mới. Tab <b>Thông báo</b> dùng để gửi thông báo theo đầu mục (mức Thông tin, Lưu ý, Khẩn) tới người xem.</p><p><b>Cách qua GitHub</b> (như trước):</p><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất dữ liệu web</b>. Trình duyệt tải về tệp <code>tong-hop.json.gz</code> (đã nén, chứa toàn bộ file tổng).</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.json.gz</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.json.gz</code> trên web (dữ liệu lớn nên lần đầu có thể mất 10–30 giây; nên dùng máy tính với Chrome hoặc Edge). Nên bấm thêm <b>Xuất Excel tổng</b> định kỳ để sao lưu dạng Excel. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>5. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp trong thư mục <code>du-lieu</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.json.gz</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì chỉ cần mở link web: trang tự nạp dữ liệu chung, Nhập Excel tiếp để cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
+(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Xếp hạng tỉnh theo tháng</b></td><td>Xếp hạng 34 tỉnh/thành theo từng tháng về tỷ lệ xử lý sự cố đạt (đúng hạn), tăng/giảm hạng so với tháng trước và bảng tổng hợp hạng các tháng.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Tìm nhanh</b> (ô tìm kiếm trên cùng, phím tắt /): gõ từ khóa có dấu hoặc không dấu như tên tỉnh (ha noi, sai gon), tỷ lệ đạt, tồn quá hạn, nguyên nhân (treo, cáp quang), thiết bị đầu cuối, chủng loại, mã phiếu; chọn gợi ý để mở đúng mục, lọc tỉnh hoặc xem danh sách phiếu. Ô tìm trong Chi tiết phiếu cũng lọc được theo tỉnh, nguyên nhân, chủng loại, đạt/quá hạn. <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cảnh báo và nhận xét tự động</h3><p><b>Cảnh báo tự động</b> ở đầu trang so sánh kỳ đang chọn với kỳ trước (cùng số ngày, liền trước): tỉnh tụt hạng từ 5 bậc trở lên, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến (tăng ít nhất 20 phiếu và gấp 1,5 lần ở một tỉnh, hoặc tăng từ 30% toàn phạm vi). <b>Nhận xét tự động</b> trong mục Tổng quan tóm tắt chỉ tiêu, xu hướng, tỉnh dẫn đầu/thấp nhất, nguyên nhân chính và lỗi thiết bị đầu cuối. Đổi ngày hoặc tỉnh ở thanh lọc thì cảnh báo và nhận xét tự tính lại. Trợ lý tra cứu hiểu thêm các câu như “cảnh báo”, “nhận xét”, “so sánh Hà Nội với TP.HCM”, “tỉnh nào tồn quá hạn nhiều nhất”, “thời gian xử lý lâu nhất”.</p><h3>3. Trợ lý dùng AI và Báo cáo AI</h3><ul><li><b>Trợ lý tra cứu</b>: khi đã bật AI, câu hỏi tự do được AI trả lời; AI tự gọi các công cụ số liệu (chỉ tiêu, xếp hạng 34 tỉnh, xu hướng, nguyên nhân, thiết bị đầu cuối, cảnh báo) rồi viết câu trả lời, cuối câu ghi nguồn công cụ. Nếu AI lỗi hoặc chưa bật, trợ lý tự trả lời bằng bộ tra cứu offline.</li><li><b>Báo cáo AI</b> (mục bên trái): chọn loại báo cáo ngày, tuần (7 ngày đến ngày chọn), tháng (lũy kế đến ngày chọn) hoặc theo kỳ đang chọn, chọn phạm vi toàn quốc hoặc một tỉnh, bấm <b>Tạo báo cáo</b>. Báo cáo có thể sửa trực tiếp trên trang rồi bấm <b>Tải Word (.docx)</b> hoặc <b>In / Lưu PDF</b>. Bố cục theo Mẫu báo cáo: 3.2.1 Kết quả xử lý, 3.2.2 Nguyên nhân và phương án (a nhóm nguyên nhân, b thiết bị đầu cuối, c độ chính xác dữ liệu đóng phiếu), 3.2.3 Xếp hạng 34 tỉnh, 3.2.4 Kiến nghị, Phụ lục biểu đồ C1–C4. Bảng và biểu đồ tính từ số liệu, AI chỉ viết phần nhận xét; khi chưa bật AI, phần nhận xét là bản nháp tự động.</li><li>Chỉ số liệu tổng hợp được gửi cho AI, không gửi mã phiếu, mã thuê bao, ghi chú, lý do tồn. Số liệu do AI viết cần kiểm tra lại trước khi gửi đi.</li><li>Bật AI: người quản trị điền tệp <b>ai-config.js</b> và máy chủ trung gian <b>api/ai.js</b> theo README trên GitHub. Khóa API chỉ đặt ở máy chủ, không đặt trong trang.</li></ul><h3>4. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><p><b>Cách nhanh, không cần GitHub</b> (khi đã cài máy chủ theo README): bấm <b>Quản trị</b> trên đầu trang, đăng nhập, mở tab <b>Cập nhật dữ liệu</b>, bấm <b>Chọn Excel và đăng</b>. Trang cộng dồn, lọc trùng theo ID báo hỏng, bỏ cột Mã thuê bao, Lý do tồn, Ghi chú rồi đăng; mọi người mở lại trang là thấy số liệu mới. Tab <b>Thông báo</b> dùng để gửi thông báo theo đầu mục (mức Thông tin, Lưu ý, Khẩn) tới người xem.</p><p><b>Cách qua GitHub</b> (như trước):</p><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất dữ liệu web</b>. Trình duyệt tải về tệp <code>tong-hop.json.gz</code> (đã nén, chứa toàn bộ file tổng).</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.json.gz</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.json.gz</code> trên web (dữ liệu lớn nên lần đầu có thể mất 10–30 giây; nên dùng máy tính với Chrome hoặc Edge). Nên bấm thêm <b>Xuất Excel tổng</b> định kỳ để sao lưu dạng Excel. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>5. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp trong thư mục <code>du-lieu</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.json.gz</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì chỉ cần mở link web: trang tự nạp dữ liệu chung, Nhập Excel tiếp để cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
 if (charts && !charts.children.length) charts.remove();
 main.insertBefore(banners, main.firstChild); var ft = main.querySelector('.foot'); if (ft) main.appendChild(ft);
 var cur = null;
@@ -523,6 +547,7 @@ function go(id, noScroll){
   nav.querySelectorAll('a').forEach(function(a){ var on = a.dataset.v === id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (window.Chart && Chart.instances) setTimeout(function(){ Object.values(Chart.instances).forEach(function(c){ try { c.resize(); } catch(e){} }); }, 30);
   if (!noScroll) window.scrollTo({ top: 0 });
+  if (window.__onView) try { window.__onView(id); } catch(e){ console.error(e); }
 }
 window.__goView = function(id){ if (cur !== id){ try { history.replaceState(null, '', '#' + id); } catch(e){} go(id, true); } };
 nav.addEventListener('click', function(e){ var a = e.target.closest('a'); if (!a) return; e.preventDefault(); try { history.replaceState(null, '', '#' + a.dataset.v); } catch(x){} go(a.dataset.v); });
@@ -1062,7 +1087,7 @@ var XL = (function () {
   }
 
   /* ===== Mục tiêu tỷ lệ đúng hạn (> mục tiêu là đạt; đúng bằng là chưa đạt) ===== */
-  var TARGET = { 'default': 90, byService: {} };
+  var TARGET = { 'default': 97, byService: {} };
   function targetFor(service, override) { if (override != null && !isNaN(override)) return +override; return TARGET.byService[service] != null ? TARGET.byService[service] : TARGET['default']; }
   function targetInfo(ok, denom, target) {
     if (!denom) return null;
@@ -1393,7 +1418,7 @@ var XL = (function () {
   return {
     FIELDS: FIELDS, PMAP: PMAP, GROUP_LIMIT: GROUP_LIMIT, GROUP_NAME: GROUP_NAME, UNKNOWN: UNKNOWN, MISSING_CAUSE: MISSING_CAUSE, RESULT_LABEL: RESULT_LABEL,
     norm: norm, deacc: deacc, parseDate: parseDate, fromSerial: fromSerial, fmtDate: fmtDate, fmtDT: fmtDT, dayStart: dayStart, addDays: addDays, mkLocal: mkLocal,
-    loadAOA: loadAOA, inventory: inventory, compute: compute, validatePeriod: validatePeriod, reconcile: reconcile, latestTimestamp: latestTimestamp, dateHintFromName: dateHintFromName, colLetter: colLetter, evalSLA: evalSLA, compareTotal: compareTotal, buildCSV: buildCSV, topCauses: topCauses, backlogStatus: backlogStatus, SLA_LABEL: SLA_LABEL, TARGET: TARGET, targetFor: targetFor, targetInfo: targetInfo, ASSESS_CFG: ASSESS_CFG, DOMAINS: DOMAINS, domainOf: domainOf, assess: assess, LEVELS: LEVELS, INC_KW: INC_KW, INC_CFG: INC_CFG, slotLabel: slotLabel
+    loadAOA: loadAOA, inventory: inventory, compute: compute, aggregate: aggregate, validatePeriod: validatePeriod, reconcile: reconcile, latestTimestamp: latestTimestamp, dateHintFromName: dateHintFromName, colLetter: colLetter, evalSLA: evalSLA, compareTotal: compareTotal, buildCSV: buildCSV, topCauses: topCauses, backlogStatus: backlogStatus, SLA_LABEL: SLA_LABEL, TARGET: TARGET, targetFor: targetFor, targetInfo: targetInfo, ASSESS_CFG: ASSESS_CFG, DOMAINS: DOMAINS, domainOf: domainOf, assess: assess, LEVELS: LEVELS, INC_KW: INC_KW, INC_CFG: INC_CFG, slotLabel: slotLabel
   };
 })();
 if (typeof module !== 'undefined') module.exports = XL;
@@ -1622,13 +1647,14 @@ function runSelfTests(XL) {
   check('CSV: dấu phân cách và dấu thập phân theo lựa chọn', [true, true], [csv1.text.indexOf('"2.50"') >= 0 && csv1.text.split('\r\n')[0].indexOf('","') > 0, csv2.text.indexOf('"2,50"') >= 0 && csv2.text.split('\r\n')[0].indexOf('";"') > 0]);
   check('CSV: ngày giờ xuất dd/mm/yyyy hh:mm:ss', true, csv1.text.indexOf('"10/01/2026 03:30:00"') >= 0);
 
-  /* 13. Mục tiêu tỷ lệ đúng hạn > 90% */
-  var ti = function (o, d) { var x = XL.targetInfo(o, d, 90); return [x.achieved, x.need]; };
-  check('Mục tiêu > 90%: 18/20 = 90% chưa đạt, cần thêm 1', [false, 1], ti(18, 20));
-  check('Mục tiêu > 90%: 19/20 = 95% đạt, cần thêm 0', [true, 0], ti(19, 20));
-  check('Mục tiêu > 90%: 9/10 = 90% chưa đạt, cần thêm 1', [false, 1], ti(9, 10));
-  check('Mục tiêu > 90%: 245/437 cần thêm 149', [false, 149], ti(245, 437));
-  check('Mục tiêu: mẫu số 0 → không đánh giá', null, XL.targetInfo(0, 0, 90));
+  /* 13. Mục tiêu tỷ lệ đúng hạn > 97% */
+  var ti = function (o, d) { var x = XL.targetInfo(o, d, 97); return [x.achieved, x.need]; };
+  check('Mục tiêu > 97%: 97/100 = 97% chưa đạt, cần thêm 1', [false, 1], ti(97, 100));
+  check('Mục tiêu > 97%: 98/100 = 98% đạt, cần thêm 0', [true, 0], ti(98, 100));
+  check('Mục tiêu > 97%: 29/30 = 96,67% chưa đạt, cần thêm 1', [false, 1], ti(29, 30));
+  check('Mục tiêu > 97%: 245/437 cần thêm 179', [false, 179], ti(245, 437));
+  check('Mục tiêu mặc định là 97%', 97, XL.TARGET['default']);
+  check('Mục tiêu: mẫu số 0 → không đánh giá', null, XL.targetInfo(0, 0, 97));
 
   /* 14. Đánh giá sơ bộ – dữ liệu giả lập */
   function day(n, h, mi) { return XL.fmtDT(XL.mkLocal(2026, 2, n, h || 0, mi || 0)); }
@@ -1653,9 +1679,9 @@ function runSelfTests(XL) {
   var slowSmall = aRun(baseRows('X', function (dn) { return dn === 8 ? 9 : 10; }, dys).map(function (r) { if (/_8_/.test(r['ID báo hỏng'])) r['Ngày hoàn thành'] = day(8, 11); return r; }), 8, 8, 9);
   check('Thời gian TB tăng nhưng chỉ 9 phiếu (< 10) → không báo', false, slowSmall.s1.some(function (f) { return /Thời gian xử lý tăng/.test(f.text); }));
   var drop = aRun(baseRows('X', 20, dys).map(function (r) { var m = r['ID báo hỏng'].split('_'); if (m[1] === '8' && +m[2] < 6) r['Ngày hoàn thành'] = day(8, 23); return r; }), 8, 8, 9);
-  check('Tỷ lệ ngày 8: 70% so với 100% (giảm 30 điểm) → suy giảm mức Cao; chưa đạt mục tiêu', [true, 'cao', true], [drop.s1.some(function (f) { return /suy giảm đột biến: X 08\/02 70,00%/.test(f.text); }), (drop.s1.filter(function (f) { return /suy giảm/.test(f.text); })[0] || {}).level, drop.s1.some(function (f) { return /chưa đạt mục tiêu > 90%/.test(f.text); })]);
+  check('Tỷ lệ ngày 8: 70% so với 100% (giảm 30 điểm) → suy giảm mức Cao; chưa đạt mục tiêu', [true, 'cao', true], [drop.s1.some(function (f) { return /suy giảm đột biến: X 08\/02 70,00%/.test(f.text); }), (drop.s1.filter(function (f) { return /suy giảm/.test(f.text); })[0] || {}).level, drop.s1.some(function (f) { return /chưa đạt mục tiêu > 97%/.test(f.text); })]);
   var good = aRun(baseRows('X', 20, dys), 8, 8, 9);
-  check('Mọi chỉ tiêu ổn, tỷ lệ 100% → Thông tin “đạt mục tiêu”, không báo biến động', [true, true], [good.s1.some(function (f) { return f.level === 'info' && /đạt mục tiêu > 90%/.test(f.text); }), good.s1.every(function (f) { return f.level === 'info'; })]);
+  check('Mọi chỉ tiêu ổn, tỷ lệ 100% → Thông tin “đạt mục tiêu”, không báo biến động', [true, true], [good.s1.some(function (f) { return f.level === 'info' && /đạt mục tiêu > 97%/.test(f.text); }), good.s1.every(function (f) { return f.level === 'info'; })]);
   var noFull = aRun([mk({ 'ID báo hỏng': 'Z1', 'Ngày báo hỏng': day(3, 8) })], 3, 3, 4);
   check('Kỳ không có phiếu hoàn thành → ghi chú chưa đánh giá so với mục tiêu, không báo Cao', [true, false], [noFull.notes1.some(function (n) { return /chưa đánh giá so với mục tiêu/.test(n); }), noFull.s1.some(function (f) { return f.level === 'cao'; })]);
   check('Đổi mục tiêu: hàm targetFor nhận giá trị ghi đè', 50, XL.targetFor('FIBER', 50));
@@ -2580,7 +2606,97 @@ document.addEventListener('click', function(e){
   A().showSet(x.ids, label, 'Phiếu tiếp nhận trong kỳ có nguyên nhân thuộc nhóm thiết bị đầu cuối' + (k[0] === 'kw' ? ' (gợi ý theo từ khóa)' : ''), 'ThietBiDauCuoi');
 });
 
-window.__onRender = function(){ try { renderRank(); } catch(e){ console.error(e); } try { renderTB(); } catch(e){ console.error(e); } };
+window.__onRender = function(){ try { renderRank(); } catch(e){ console.error(e); } try { renderTB(); } catch(e){ console.error(e); } try { MR.dirty = true; if (mrVisible()) renderMonthRank(); } catch(e){ console.error(e); } };
+
+/* ---------- Xếp hạng tỉnh theo tháng (tỷ lệ xử lý sự cố đạt) ---------- */
+var MR = { key: null, months: null, sel: null, sort: null, dirty: true };
+function mrVisible(){ var v = $('v-xep-hang-thang'); return !!(v && v.classList.contains('on')); }
+/* Tính theo tháng: mỗi tháng là một kỳ riêng [01/tháng, hết tháng hoặc ngày trước Ngày dữ liệu] */
+function monthData(){
+  var app = A(), ST = app.ST, DS = app.DS; if (!DS || ST.dataDate == null) return null;
+  if (MR.months && MR.key && MR.key.ds === DS && MR.key.dd === ST.dataDate && MR.key.svc === ST.service && MR.key.grp === ST.group) return MR.months;
+  var last = XL.addDays(XL.dayStart(ST.dataDate), -1);
+  var pool = DS.profiles.filter(function(p){ return !p.excluded && (ST.service === '*' || p.service === ST.service) && (ST.group === '*' || p.group === ST.group); });
+  /* Đếm tiếp nhận theo tháng để bỏ các tháng chỉ có vài phiếu tồn cũ */
+  var cnt = {};
+  pool.forEach(function(p){ if (p.bh == null || p.bh > last) return; var d = new Date(p.bh), k = d.getFullYear() * 12 + d.getMonth(); cnt[k] = (cnt[k] || 0) + 1; });
+  var keys = Object.keys(cnt).map(Number).sort(function(a, b){ return a - b; }), mx = Math.max.apply(null, keys.map(function(k){ return cnt[k]; }).concat([0]));
+  keys = keys.filter(function(k){ return cnt[k] >= Math.max(20, mx * 0.01); });
+  var months = keys.map(function(k){
+    var y = Math.floor(k / 12), m = k % 12 + 1, S = XL.mkLocal(y, m, 1), endM = XL.addDays(XL.mkLocal(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 1), -1);
+    var to = Math.min(endM, last), E = XL.addDays(XL.dayStart(to), 1);
+    var by = {};
+    pool.forEach(function(p){ if ((p.bh == null || p.bh < E) && (p.ht == null || p.ht >= S)) (by[p.prov] = by[p.prov] || []).push(p); });
+    var rows = Object.keys(by).map(function(pv){ var a = XL.aggregate(by[pv], S, E); return { prov: pv, okN: a.ok.length, denom: a.denom, rate: a.rate, recv: a.received.length, done: a.completed.length, late: a.late.length, back: a.backlog.length, over: a.backOver.length }; }).filter(function(r){ return r.done > 0; }); /* Tỉnh chưa có phiếu hoàn thành trong tháng: dữ liệu tháng đó chưa có (vd T9 chỉ có TP.HCM), không xếp hạng */
+    var tot = rows.reduce(function(t, r){ t.ok += r.okN; t.den += r.denom; return t; }, { ok: 0, den: 0 });
+    return { key: k, y: y, m: m, S: S, to: to, partial: to < endM, label: 'T' + m + '/' + y, short: 'T' + m, rows: rows, totRate: tot.den ? 100 * tot.ok / tot.den : null, totOk: tot.ok, totDen: tot.den };
+  });
+  MR.key = { ds: DS, dd: ST.dataDate, svc: ST.service, grp: ST.group }; MR.months = months;
+  if (!months.some(function(x){ return x.key === MR.sel; })) MR.sel = months.length ? months[months.length - 1].key : null;
+  return months;
+}
+/* Xếp hạng một tháng theo mục tiêu và ngưỡng mẫu số hiện tại; trả về bản đủ 34 tỉnh */
+function rankMonth(mo, tg, minDen){
+  var have = {}, rows = mo.rows.map(function(r){ have[r.prov] = 1; var ti = XL.targetInfo(r.okN, r.denom, tg); return Object.assign({}, r, { ok: r.okN, ach: ti ? ti.achieved : false, need: ti ? ti.need : null, gap: ti ? ti.gap : null }); });
+  PROVINCES.forEach(function(p){ if (!have[p[0]]) rows.push({ prov: p[0], rate: null, ok: 0, denom: 0, recv: 0, done: 0, late: 0, back: 0, over: 0, ach: false, need: null, gap: null, nodata: true }); });
+  return sortRank(rows, minDen);
+}
+function renderMonthRank(){
+  MR.dirty = false;
+  var tbl = $('mrTbl'), mxT = $('mrMx'), months = monthData();
+  if (!months || !months.length){ $('mrScope').textContent = 'Chưa có dữ liệu để xếp hạng theo tháng.'; ['mrTabs','mrSum'].forEach(function(id){ $(id).innerHTML = ''; }); tbl.innerHTML = mxT.innerHTML = ''; return; }
+  var tg = A().curTarget(), minDen = $('mrMinOn').checked ? Math.max(0, parseInt($('mrMin').value, 10) || 0) : 0;
+  var R = {}; months.forEach(function(mo){ R[mo.key] = {}; rankMonth(mo, tg, minDen).forEach(function(r){ R[mo.key][r.prov] = r; }); });
+  var idx = 0; months.forEach(function(mo, i){ if (mo.key === MR.sel) idx = i; });
+  var mo = months[idx], prev = idx > 0 ? months[idx - 1] : null, rows = rankMonth(mo, tg, minDen);
+  var ST = A().ST, flt = [ST.service === '*' ? '' : 'dịch vụ ' + ST.service, ST.group === '*' ? '' : 'nhóm ' + ST.group].filter(Boolean).join(', ');
+  $('mrScope').textContent = months.length + ' tháng có dữ liệu (' + months.map(function(x){ return x.label; }).join(', ') + ') · mục tiêu > ' + nf2.format(tg) + '%' + (flt ? ' · ' + flt : '') + ' · đủ 34 tỉnh/thành, tỉnh chưa có dữ liệu xếp cuối';
+  $('mrTabs').innerHTML = months.map(function(x){ return '<button type="button" role="tab" data-mo="' + x.key + '" class="' + (x.key === mo.key ? 'on' : '') + '" aria-selected="' + (x.key === mo.key) + '">Tháng ' + x.m + '/' + x.y + (x.partial ? ' <small>(đến ' + XL.fmtDate(x.to).slice(0, 5) + ')</small>' : '') + '</button>'; }).join('');
+  var n = rows.filter(function(r){ return r.rank; }).length, ach = rows.filter(function(r){ return r.rank && r.ach; }).length, nod = rows.filter(function(r){ return r.nodata; }).length, few = rows.length - n - nod;
+  var tt = XL.targetInfo(mo.totOk, mo.totDen, tg);
+  $('mrSum').innerHTML = '<span class="pill">Tháng ' + mo.m + '/' + mo.y + ': ' + XL.fmtDate(mo.S) + ' – ' + XL.fmtDate(mo.to) + (mo.partial ? ' (lũy kế)' : '') + '</span>'
+    + '<span class="pill">Toàn quốc <b>' + pct(mo.totRate) + '</b>' + (tt ? (tt.achieved ? ' · đạt' : ' · chưa đạt') : '') + '</span>'
+    + '<span class="pill">Có dữ liệu <b>' + (34 - nod) + '</b> / 34 tỉnh</span><span class="pill">Xếp hạng <b>' + n + '</b> tỉnh</span><span class="pill">Đạt mục tiêu <b>' + ach + '</b> / ' + n + '</span>'
+    + (few ? '<span class="pill">' + few + ' tỉnh chưa đủ mẫu số</span>' : '') + (nod ? '<span class="pill">' + nod + ' tỉnh chưa có dữ liệu hoàn thành tháng này</span>' : '');
+  var dl = function(r){
+    if (!prev) return '<span class="mr-d na">—</span>';
+    var pr = R[prev.key][r.prov];
+    if (!r.rank) return '<span class="mr-d na">—</span>';
+    if (!pr || !pr.rank) return '<span class="mr-d na" title="Tháng trước chưa xếp hạng">mới</span>';
+    var d = pr.rank - r.rank;
+    return d > 0 ? '<span class="mr-d up" title="Tháng trước hạng ' + pr.rank + '">▲ ' + d + '</span>' : d < 0 ? '<span class="mr-d dn" title="Tháng trước hạng ' + pr.rank + '">▼ ' + (-d) + '</span>' : '<span class="mr-d eq" title="Giữ hạng">=</span>';
+  };
+  var sel = ST.prov;
+  tbl.innerHTML = '<thead><tr><th>Hạng</th><th>' + (prev ? 'So với ' + prev.short : 'Thay đổi') + '</th><th>Mã</th><th>Tỉnh/thành</th><th style="min-width:160px">Tỷ lệ xử lý sự cố đạt</th><th class="num">Đạt / mẫu số</th><th>So với mục tiêu</th><th class="num">Tiếp nhận</th><th class="num">Hoàn thành</th><th class="num">Quá hạn</th><th class="num">Tồn cuối tháng</th><th class="num">Tồn quá hạn</th></tr></thead><tbody>' + rows.map(function(r){
+    var w = r.rate == null ? 0 : Math.max(0, Math.min(100, r.rate));
+    var cls = r.rank ? (r.rank <= 3 ? 'top' : (r.rank > n - 3 && n > 6 ? 'bot' : '')) : '';
+    if (r.nodata) return '<tr class="nodata"><td class="rk">—</td><td></td><td>' + esc(r.prov) + '</td><td>' + esc(PNAME[r.prov] || '') + '</td><td colspan="8" class="muted">Chưa có dữ liệu hoàn thành tháng ' + mo.m + '/' + mo.y + '</td></tr>';
+    return '<tr' + (sel === r.prov ? ' class="g2"' : '') + '><td class="rk ' + cls + '">' + (r.rank || '—') + '</td><td>' + dl(r) + '</td><td><b>' + esc(r.prov) + '</b></td><td>' + esc(PNAME[r.prov] || 'Mã ngoài danh mục') + (r.rank ? '' : ' <span class="tag neutral" title="Mẫu số nhỏ hơn ngưỡng xếp hạng">chưa đủ mẫu</span>') + '</td>'
+      + '<td><div style="display:flex;gap:8px;align-items:center"><div class="rbar" style="flex:1"><i class="' + (r.ach ? '' : 'bad') + '" style="width:' + w + '%"></i><s style="left:' + Math.min(100, tg) + '%"></s></div><b style="min-width:62px;text-align:right">' + pct(r.rate) + '</b></div></td>'
+      + '<td class="num">' + nf0.format(r.ok) + ' / ' + nf0.format(r.denom) + '</td>'
+      + '<td>' + (r.rate == null ? '—' : r.ach ? '<span class="tag ok">Đạt</span>' : '<span class="tag late">Thấp hơn ' + nf2.format(-r.gap) + ' điểm · cần +' + nf0.format(r.need) + '</span>') + '</td>'
+      + '<td class="num">' + nf0.format(r.recv) + '</td><td class="num">' + nf0.format(r.done) + '</td><td class="num">' + nf0.format(r.late) + '</td><td class="num">' + nf0.format(r.back) + '</td><td class="num">' + nf0.format(r.over) + '</td></tr>';
+  }).join('') + '</tbody>';
+  /* Bảng tổng hợp: tỉnh × tháng, sắp theo hạng tháng được chọn để sắp */
+  var sk = months.some(function(x){ return x.key === MR.sort; }) ? MR.sort : mo.key;
+  var order = PROVINCES.map(function(p){ return p[0]; });
+  Object.keys(R[sk]).forEach(function(pv){ if (order.indexOf(pv) < 0) order.push(pv); });
+  var rk = function(pv, k){ var r = R[k][pv]; return r && r.rank ? r.rank : (r && r.rate != null ? 500 - Math.min(r.rate, 100) : 1000); };
+  order.sort(function(a, b){ return rk(a, sk) - rk(b, sk) || a.localeCompare(b); });
+  var last2 = months.length >= 2 ? [months[months.length - 2], months[months.length - 1]] : null;
+  mxT.innerHTML = '<thead><tr><th>Mã</th><th>Tỉnh/thành</th>' + months.map(function(x){ return '<th class="mo' + (x.key === sk ? ' on' : '') + '" data-mos="' + x.key + '" title="Sắp xếp theo hạng ' + x.label + '">' + x.label + (x.partial ? '*' : '') + '</th>'; }).join('') + (last2 ? '<th>Hạng ' + last2[1].short + ' so với ' + last2[0].short + '</th>' : '') + '</tr></thead><tbody>' + order.map(function(pv){
+    return '<tr' + (sel === pv ? ' class="g2"' : '') + '><td><b>' + esc(pv) + '</b></td><td>' + esc(PNAME[pv] || 'Mã ngoài danh mục') + '</td>' + months.map(function(x){
+      var r = R[x.key][pv];
+      if (!r || r.nodata) return '<td class="mc muted">—</td>';
+      return '<td class="mc ' + (r.rate == null ? '' : r.ach ? 'ok' : 'bad') + '" title="' + esc((PNAME[pv] || pv) + ' ' + x.label + ': ' + (r.rank ? 'hạng ' + r.rank : 'chưa xếp hạng (mẫu số ' + r.denom + ')') + ', ' + pct(r.rate) + ' (' + r.ok + '/' + r.denom + ')') + '"><b>' + (r.rank || '–') + '</b><span>' + pct(r.rate) + '</span></td>';
+    }).join('') + (last2 ? '<td>' + (function(){ var a = R[last2[0].key][pv], b = R[last2[1].key][pv]; if (!b || !b.rank) return '<span class="mr-d na">—</span>'; if (!a || !a.rank) return '<span class="mr-d na">mới</span>'; var d = a.rank - b.rank; return d > 0 ? '<span class="mr-d up">▲ ' + d + '</span>' : d < 0 ? '<span class="mr-d dn">▼ ' + (-d) + '</span>' : '<span class="mr-d eq">=</span>'; })() + '</td>' : '') + '</tr>';
+  }).join('') + '</tbody>';
+}
+$('mrTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-mo]'); if (!b) return; MR.sel = +b.dataset.mo; MR.sort = null; renderMonthRank(); });
+$('mrMx').addEventListener('click', function(e){ var b = e.target.closest('[data-mos]'); if (!b) return; MR.sort = +b.dataset.mos; renderMonthRank(); });
+$('mrMinOn').onchange = renderMonthRank; $('mrMin').oninput = renderMonthRank;
+(function(){ var prevView = window.__onView; window.__onView = function(id){ if (prevView) try { prevView(id); } catch(e){} if (id === 'xep-hang-thang' && MR.dirty && A() && A().DS){ var bb = document.getElementById('busyBar'); if (bb){ bb.classList.add('on'); } setTimeout(function(){ try { renderMonthRank(); } catch(e){ console.error(e); } finally { if (bb) bb.classList.remove('on'); } }, 30); } }; })();
+window.__monthRank = { data: monthData, rank: rankMonth, render: renderMonthRank };
 $('rankMinOn').onchange = renderRank; $('rankMin').oninput = renderRank;
 
 /* ---------- Trợ lý tra cứu ---------- */
@@ -2618,7 +2734,7 @@ var TOOLS = [
   { name: 'lookup_ticket', description: 'Tra cứu phiếu theo ID báo hỏng, mã báo hỏng hoặc mã thuê bao (tối đa 10 phiếu).', inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
     execute: function(i){ var q = XL.norm(i.query), DS = A().DS; var hits = DS.profiles.filter(function(p){ return XL.norm(p.id) === q || XL.norm(p.sub) === q || XL.norm(p.code) === q; }); if (!hits.length) hits = DS.profiles.filter(function(p){ return XL.norm(p.id).indexOf(q) >= 0 || XL.norm(p.sub).indexOf(q) >= 0; }); return { so_ket_qua: hits.length, phieu: hits.slice(0, 10).map(function(p){ return { id: p.id, ma_bao_hong: p.code, thue_bao: p.sub, tinh: p.prov, dich_vu: p.service, nhom_kh: p.pcode ? p.pcode + '/' + p.group : 'Chưa xác định', bao_hong: p.bh && XL.fmtDT(p.bh), hoan_thanh: p.ht && XL.fmtDT(p.ht), hen_sua_den: p.hDen && XL.fmtDT(p.hDen), ket_qua_sla: XL.SLA_LABEL ? (XL.SLA_LABEL[p.sla.status] || p.sla.status) : p.sla.status, gio_sla: p.sla.hours == null ? null : +p.sla.hours.toFixed(2), ly_do_sla: p.sla.why, nguyen_nhan: p.causes.map(function(c){ return c.nhom + ' – ' + c.nn; }), ly_do_ton: p.rows.map(function(r){ return r.f.lydo; }).filter(Boolean).slice(0, 3), ghi_chu: p.notes.map(function(n){ return String(n.text).slice(0, 300); }).slice(0, 3), trang_thai: p.rows.map(function(r){ return r.f.bhStatus || r.f.status; }).filter(Boolean).slice(0, 3) }; }) }; } }
 ];
-var SYS = 'Bạn là trợ lý tra cứu của trang “Trung tâm Điều hành Dịch vụ - Ban KTM”, giám sát xử lý dịch vụ (XLDV) Fiber của VNPT. Trả lời bằng tiếng Việt, ngắn gọn, chính xác, dùng số liệu lấy từ công cụ (không tự bịa số). Luôn gọi công cụ trước khi nêu số liệu; nêu rõ kỳ, tỉnh đang áp dụng. Định dạng số kiểu Việt Nam (dấu phẩy thập phân). Có thể dùng gạch đầu dòng và **in đậm** cho số quan trọng. Quy ước: tỷ lệ đúng hạn = số ID hoàn thành đạt / (hoàn thành trong kỳ + tồn cuối kỳ); mục tiêu > 90% (đúng 90% là chưa đạt); SLA không hẹn: CA ≤ 6h, CB ≤ 12h, DA ≤ 4h, DB ≤ 5h, DC ≤ 6h; có hẹn: hoàn thành − hẹn sửa đến < 2h. Nếu người dùng không nói kỳ, dùng kỳ đang chọn trên trang. Nếu dữ liệu không đủ để kết luận, nói rõ.';
+var SYS = 'Bạn là trợ lý tra cứu của trang “Trung tâm Điều hành Dịch vụ - Ban KTM”, giám sát xử lý dịch vụ (XLDV) Fiber của VNPT. Trả lời bằng tiếng Việt, ngắn gọn, chính xác, dùng số liệu lấy từ công cụ (không tự bịa số). Luôn gọi công cụ trước khi nêu số liệu; nêu rõ kỳ, tỉnh đang áp dụng. Định dạng số kiểu Việt Nam (dấu phẩy thập phân). Có thể dùng gạch đầu dòng và **in đậm** cho số quan trọng. Quy ước: tỷ lệ đúng hạn = số ID hoàn thành đạt / (hoàn thành trong kỳ + tồn cuối kỳ); mục tiêu > 97% (đúng 97% là chưa đạt); SLA không hẹn: CA ≤ 6h, CB ≤ 12h, DA ≤ 4h, DB ≤ 5h, DC ≤ 6h; có hẹn: hoàn thành − hẹn sửa đến < 2h. Nếu người dùng không nói kỳ, dùng kỳ đang chọn trên trang. Nếu dữ liệu không đủ để kết luận, nói rõ.';
 function fmtMsg(t){ return esc(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^#{1,4} (.*)$/gm, '<b>$1</b>'); }
 function addMsg(role, text, cls){ var d = document.createElement('div'); d.className = 'msg ' + role + (cls ? ' ' + cls : ''); d.innerHTML = fmtMsg(text); $('chatLog').appendChild(d); $('chatLog').scrollTop = 1e9; return d; }
 function ask(q){

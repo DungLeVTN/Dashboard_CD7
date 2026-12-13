@@ -25,6 +25,16 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 
 Dữ liệu lớn nên lần đầu mở trang mất vài giây để tải và tính (khoảng 6 giây xử lý trên máy tính, cộng thời gian tải 15 MB); lần sau trình duyệt dùng lại bản đã tải nếu dữ liệu chưa đổi. Nên xem trên máy tính bằng Chrome hoặc Edge.
 
+## Mục tiêu và xếp hạng tỉnh theo tháng
+
+**Mục tiêu tỷ lệ xử lý đúng hạn: > 97%** (đúng 97% là chưa đạt). Mục tiêu này dùng chung cho cảnh báo, nhận xét tự động, đánh giá sơ bộ, bảng xếp hạng, đường mục tiêu trên biểu đồ, trợ lý tra cứu và Báo cáo AI. Có thể đổi tạm trong phiên ở ô "Mục tiêu tỷ lệ đúng hạn" (mục Tổng quan); đổi mặc định tại `TARGET` trong `index.html`.
+
+Menu **Xếp hạng tỉnh theo tháng** xếp hạng 34 tỉnh/thành theo từng tháng về tỷ lệ xử lý sự cố đạt (đúng hạn):
+
+- Chọn tháng (T9, T10, T11…): bảng hạng 1–34, tỷ lệ đạt, đạt/mẫu số, so với mục tiêu 97% (thiếu bao nhiêu phiếu), tăng/giảm hạng so với tháng trước.
+- Bảng tổng hợp tỉnh × tháng: hạng và tỷ lệ từng tháng, nền xanh đạt mục tiêu, nền đỏ chưa đạt; bấm tiêu đề tháng để sắp xếp.
+- Mỗi tháng tính như một kỳ riêng từ ngày 01 đến cuối tháng (tháng chưa hết tính lũy kế đến ngày trước Ngày dữ liệu), cùng công thức tỷ lệ với mục Tỷ lệ XLDV đúng hạn. Tỉnh không có phiếu hoàn thành trong tháng được ghi "chưa có dữ liệu" và không xếp hạng (T9 hiện chỉ có TP.HCM).
+
 ## Cảnh báo và nhận xét tự động
 
 Đầu trang có **Cảnh báo tự động** (tỉnh tụt hạng ≥ 5 bậc, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến) so với kỳ trước cùng độ dài. Mục Tổng quan có **Nhận xét tự động** về chỉ tiêu, xu hướng, xếp hạng, nguyên nhân chính, lỗi thiết bị đầu cuối. Trợ lý tra cứu trả lời thêm: cảnh báo, nhận xét, so sánh tỉnh, top tồn quá hạn, thời gian xử lý.
