@@ -458,6 +458,7 @@ table.rank .rk.bot{color:var(--late)}
 
 <dialog id="dlg"><div class="dlg-head"><h2 id="dlgTitle"></h2><button class="btn" id="dlgClose">Đóng</button></div><div class="dlg-body" id="dlgBody"></div></dialog>
 
+<script data-cap="1">window.__HEAD0 = document.head.innerHTML; window.__BODY0 = document.body.innerHTML;</script>
 <script>
 /* ===== Bố cục menu bên trái: mỗi đề mục một màn hình ===== */
 (function(){
@@ -2656,6 +2657,306 @@ function start(){ $('btnTpl').onclick = dlTemplate;  $('verSel').onchange = func
 if (window.__APP) start(); else window.__onAppReady = start;
 })();
 </script>
+<script id="xldvEmbed" type="application/json">null</script>
+<script>
+/* ===== Bản HTML độc lập: lưu file tổng trong trình duyệt (IndexedDB), xuất HTML có nhúng dữ liệu cho người xem ===== */
+(function(){
+'use strict';
+if (window.claude && window.claude.use) return; /* trên claude.ai dùng kho dữ liệu dùng chung */
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var nf0 = new Intl.NumberFormat('vi-VN');
+var A = function(){ return window.__APP; }, M = window.__merge;
+var dt = function(ms){ var d = new Date(ms); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ' ' + XL.fmtDate(ms); };
+function line(kind, html){ var el = $('cloudLine'); if (el) el.innerHTML = '<span class="dot ' + (kind || '') + '"></span>' + html; }
+var EMB = null; try { EMB = JSON.parse($('xldvEmbed').textContent || 'null'); } catch(e){ EMB = null; }
+var VIEWER = !!(EMB && EMB.role === 'viewer');
+var STATE = { total: null, meta: null };
+
+/* IndexedDB tối giản */
+var DBN = 'xldv-fiber-dashboard', idb = null;
+function openDb(){ return new Promise(function(res, rej){ try { var r = indexedDB.open(DBN, 1); r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); }; r.onsuccess = function(){ idb = r.result; res(idb); }; r.onerror = function(){ rej(r.error); }; } catch(e){ rej(e); } }); }
+function kv(mode, fn){ return openDb().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction('kv', mode), st = tx.objectStore('kv'), out = fn(st); tx.oncomplete = function(){ res(out && out.result); }; tx.onerror = function(){ rej(tx.error); }; }); }); }
+var kget = function(k){ return kv('readonly', function(s){ return s.get(k); }); };
+var kset = function(k, v){ return kv('readwrite', function(s){ s.put(v, k); }); };
+
+function show(pl, meta, where){
+  var ds = M.unpack(pl); if (ds.errors && ds.errors.length) throw new Error(ds.errors.join('; '));
+  STATE.total = M.tableFromDs(ds); STATE.meta = meta;
+  A().setDataset(ds, false);
+  var dd = pl.dataDate; if (dd){ var st = A().ST; st.dataDate = dd; st.to = XL.addDays(dd, -1); st.from = st.to; A().setDate('dataDate', dd); }
+  line('ok', (VIEWER ? 'Bản dữ liệu tổng hợp ' : 'File tổng ') + '<b>' + (pl.files ? pl.files.length : 1) + ' tệp</b> · ' + nf0.format(ds.profiles.length) + ' ID · cập nhật ' + esc(dt(meta.updatedAt)) + (where ? ' · ' + where : ''));
+  renderFiles();
+}
+function renderFiles(){
+  var sel = $('verSel'); if (!sel) return;
+  var f = STATE.total ? STATE.total.files : [];
+  sel.hidden = !f.length;
+  sel.innerHTML = '<option>Các tệp đã cộng dồn (' + f.length + ')</option>' + f.slice().reverse().map(function(x){ return '<option disabled>' + esc(x.name) + (x.dataDate ? ' · ngày DL ' + XL.fmtDate(x.dataDate) : '') + '</option>'; }).join('');
+}
+function save(t, note){
+  var built = M.dsFromTable(t), meta = { updatedAt: Date.now(), fileCount: t.files.length, ids: built.ds.profiles.length };
+  return kset('total', { pl: built.pl, meta: meta }).then(function(){ show(built.pl, meta, note + ' · đã lưu trong trình duyệt này'); }, function(e){ show(built.pl, meta, 'CHƯA lưu được vào trình duyệt (' + esc(e && e.message || e) + ') – hãy Xuất Excel tổng để giữ dữ liệu'); });
+}
+
+/* Nhập tệp mới: cộng dồn vào file tổng */
+window.__onImported = function(ds, file){
+  if (VIEWER){ line('warn', 'Đang xem tạm tệp “' + esc(file.name) + '”. Bản dành cho người xem không lưu dữ liệu; mở lại tệp HTML để về bản tổng hợp.'); return; }
+  var dataDate = A().ST.dataDate || 0;
+  var m = M.mergeInto(STATE.total, ds, dataDate, { id: 'f' + Date.now(), name: ds.fileName, dataDate: dataDate, uploadedAt: Date.now() });
+  save(m, 'vừa cộng dồn “' + esc(ds.fileName) + '”: +' + nf0.format(m.stat.added) + ' ID mới, ' + nf0.format(m.stat.replaced) + ' ID cập nhật' + (m.stat.kept ? ', ' + nf0.format(m.stat.kept) + ' ID giữ bản mới hơn' : ''));
+};
+
+/* Xuất HTML cho người xem: cùng trang, nhúng sẵn dữ liệu tổng */
+function buildViewerHtml(){
+  var pl = M.dsFromTable(STATE.total).pl;
+  return M.gzText(JSON.stringify(pl)).then(function(gz){ return htmlWith({ role: 'viewer', meta: STATE.meta, gz: gz }); });
+}
+function htmlWith(emb){
+  var json = JSON.stringify(emb).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  var cap = document.querySelector('script[data-cap]'), all = Array.prototype.slice.call(document.querySelectorAll('script')), k = all.indexOf(cap);
+  var scripts = all.slice(k + 1).map(function(s){
+    var attrs = Array.prototype.map.call(s.attributes, function(a){ return ' ' + a.name + '="' + esc(a.value) + '"'; }).join('');
+    return '<script' + attrs + '>' + (s.id === 'xldvEmbed' ? json : s.textContent) + '</scr' + 'ipt>';
+  }).join('\n');
+  return '<!DOCTYPE html>\n<html lang="vi">\n<head>' + window.__HEAD0 + '</head>\n<body>' + window.__BODY0 + '\n' + scripts + '\n</body>\n</html>\n';
+}
+/* Mã hóa tệp cho người xem bằng mật khẩu (AES-GCM 256, khóa PBKDF2-SHA256 250.000 vòng) */
+function b64FromBytes(u){ var s = '', i; for (i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
+function lockHtml(html, pw){
+  var enc = new TextEncoder(), salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), ITER = 250000;
+  var gz = new Response(new Blob([enc.encode(html)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  var key = crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']).then(function(k){
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt']); });
+  return Promise.all([gz, key]).then(function(r){ return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, r[1], r[0]); }).then(function(ct){
+    var box = JSON.stringify({ v: 1, it: ITER, s: b64FromBytes(salt), iv: b64FromBytes(iv), d: b64FromBytes(new Uint8Array(ct)) });
+    return LOCK_PAGE.replace('__LOCK_TITLE__', esc(document.title)).replace('__LOCK_DATA__', function(){ return box; });
+  });
+}
+var LOCK_PAGE = '<!DOCTYPE html>\n<html lang="vi">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex, nofollow">\n<title>__LOCK_TITLE__</title>\n<style>'
+ + 'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F3F6F9;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#172430}'
+ + 'form{background:#fff;border:1px solid #D6DFE8;border-radius:8px;padding:28px 28px 22px;width:min(360px,90vw);box-shadow:0 4px 18px rgba(11,42,69,.08)}'
+ + 'h1{font-size:18px;margin:0 0 4px;color:#004A84}p{margin:0 0 16px;color:#5A6B7C;font-size:14px}'
+ + 'input{box-sizing:border-box;width:100%;padding:10px 12px;font:inherit;border:1px solid #D6DFE8;border-radius:6px;margin-bottom:12px}'
+ + 'button{width:100%;padding:10px;font:inherit;font-weight:600;color:#fff;background:#0068B5;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.6}'
+ + '#m{min-height:20px;margin:10px 0 0;font-size:13px;color:#C23A2E}'
+ + '@media (prefers-color-scheme:dark){body{background:#0E151C;color:#E4ECF3}form{background:#151F29;border-color:#2A3846}h1{color:#DCEBFA}p{color:#9AAABB}input{background:#0E151C;color:#E4ECF3;border-color:#2A3846}}'
+ + '</style>\n</head>\n<body>\n<form id="f" autocomplete="off"><h1>Dashboard XLDV-Fiber</h1><p>Trang được bảo vệ. Nhập mật khẩu để xem số liệu.</p>'
+ + '<input id="pw" type="password" placeholder="Mật khẩu" autofocus required><button id="b" type="submit">Xem dashboard</button><div id="m"></div></form>\n'
+ + '<script id="lockData" type="application/json">__LOCK_DATA__</scr' + 'ipt>\n<script>\n'
+ + '(function(){var D=JSON.parse(document.getElementById("lockData").textContent),m=document.getElementById("m"),b=document.getElementById("b");'
+ + 'function u(s){var t=atob(s),a=new Uint8Array(t.length);for(var i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a;}'
+ + 'function open(pw){var e=new TextEncoder();return crypto.subtle.importKey("raw",e.encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){'
+ + 'return crypto.subtle.deriveKey({name:"PBKDF2",salt:u(D.s),iterations:D.it,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["decrypt"]);})'
+ + '.then(function(key){return crypto.subtle.decrypt({name:"AES-GCM",iv:u(D.iv)},key,u(D.d));})'
+ + '.then(function(gz){return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text();});}'
+ + 'function show(h){document.open();document.write(h);document.close();}'
+ + 'var k="xldv_pw_"+D.s.slice(0,12),sv=null;try{sv=sessionStorage.getItem(k);}catch(x){}'
+ + 'if(sv)open(sv).then(show,function(){try{sessionStorage.removeItem(k);}catch(x){}});'
+ + 'document.getElementById("f").onsubmit=function(ev){ev.preventDefault();var pw=document.getElementById("pw").value;if(!pw)return;b.disabled=true;m.textContent="Đang mở…";'
+ + 'if(!window.crypto||!crypto.subtle||!window.DecompressionStream){m.textContent="Trình duyệt quá cũ, hãy dùng Chrome, Edge hoặc Firefox bản mới.";b.disabled=false;return;}'
+ + 'open(pw).then(function(h){try{sessionStorage.setItem(k,pw);}catch(x){}show(h);},function(){m.textContent="Mật khẩu không đúng.";b.disabled=false;});};})();\n'
+ + '</scr' + 'ipt>\n</body>\n</html>\n';
+function exportViewer(){
+  var msg = $('tplMsg'), pwEl = $('viewerPw'), pw = pwEl ? pwEl.value : '';
+  if (!STATE.total){ msg.textContent = 'Chưa có file tổng: hãy Nhập Excel trước.'; return; }
+  if (pw.length < 6){ msg.textContent = 'Nhập mật khẩu cho người xem (ít nhất 6 ký tự) vào ô cạnh nút “Xuất HTML cho người xem”.'; if (pwEl) pwEl.focus(); return; }
+  if (!window.CompressionStream || !(window.crypto && crypto.subtle)){ msg.textContent = 'Trình duyệt này không hỗ trợ mã hóa, hãy dùng Chrome hoặc Edge bản mới.'; return; }
+  msg.textContent = 'Đang tạo và mã hóa tệp…';
+  buildViewerHtml().then(function(h){ return lockHtml(h, pw); }).then(function(html){ var d = new Date();
+  var name = 'XLDV_Fiber_Dashboard_' + String(d.getDate()).padStart(2,'0') + String(d.getMonth()+1).padStart(2,'0') + d.getFullYear() + '.html';
+  var url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 2000);
+  msg.textContent = 'Đã xuất ' + name + ' (' + (html.length / 1048576).toFixed(1) + ' MB). Tệp đã mã hóa: người xem cần mật khẩu để mở. Gửi tệp này cho người xem hoặc tải đè lên repo.';
+  }, function(e){ msg.textContent = 'Không tạo được tệp: ' + (e && e.message || e); });
+}
+window.__buildViewerHtml = buildViewerHtml;
+
+/* Giao diện */
+(function ui(){
+  var b = $('btnExport'); if (b){ var x = document.createElement('button'); x.className = 'btn primary'; x.id = 'btnViewer'; x.type = 'button'; x.style.marginLeft = '6px'; x.textContent = 'Xuất HTML cho người xem'; x.title = 'Tạo một tệp HTML có sẵn toàn bộ dữ liệu tổng, mã hóa bằng mật khẩu: chỉ ai có mật khẩu mới mở được'; b.parentNode.insertBefore(x, b.nextSibling); x.onclick = exportViewer; if (VIEWER) x.style.display = 'none'; var pw = document.createElement('input'); pw.type = 'password'; pw.id = 'viewerPw'; pw.autocomplete = 'new-password'; pw.placeholder = 'Mật khẩu cho người xem'; pw.title = 'Tệp xuất cho người xem được mã hóa bằng mật khẩu này (ít nhất 6 ký tự)'; pw.style.cssText = 'margin-left:6px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--radius);font:inherit;width:190px'; x.parentNode.insertBefore(pw, x); if (VIEWER) pw.style.display = 'none'; }
+  if (VIEWER){ ['btnImport', 'btnTpl', 'btnRebuild'].forEach(function(id){ var e = $(id); if (e) e.style.display = 'none'; }); }
+  var rb = $('btnRebuild'); if (rb) rb.hidden = true;
+  var ft = document.querySelector('.foot'); if (ft) ft.textContent = VIEWER ? 'Bản xem chỉ đọc, dữ liệu nhúng sẵn trong tệp. Muốn số liệu mới, mở bản mới nhất người quản trị gửi.' : 'Bản quản trị: mỗi lần Nhập Excel, số liệu được cộng dồn vào file tổng và lưu trong trình duyệt này. Bấm “Xuất HTML cho người xem” để tạo tệp chia sẻ; nên Xuất Excel tổng định kỳ để sao lưu.';
+})();
+
+/* Khởi động: chọn bản mới hơn giữa dữ liệu nhúng và dữ liệu đã lưu trong trình duyệt */
+var embMeta = EMB && (EMB.pl || EMB.gz) ? EMB.meta || { updatedAt: 0 } : null;
+var go = function(local){
+  try {
+    if (VIEWER && EMB && EMB.pl){ show(EMB.pl, embMeta, 'bản chỉ xem'); return; }
+    if (local && local.pl && (!embMeta || local.meta.updatedAt >= embMeta.updatedAt)){ show(local.pl, local.meta, 'lưu trong trình duyệt này'); return; }
+    if (EMB && EMB.pl){ show(EMB.pl, embMeta, 'dữ liệu nhúng trong tệp'); return; }
+    line('', 'Chưa có file tổng: đang hiển thị dữ liệu mẫu. Bấm “Nhập Excel” để bắt đầu cộng dồn số liệu thật.');
+  } catch(e){ line('warn', 'Không nạp được file tổng: ' + esc(e.message || e)); }
+};
+var ready = EMB && EMB.gz ? M.unText(EMB.gz).then(function(pl){ EMB.pl = pl; }, function(e){ line('warn', 'Không giải nén được dữ liệu nhúng: ' + esc(e && e.message || e)); }) : Promise.resolve();
+ready.then(function(){ if (VIEWER) go(null); else kget('total').then(go, function(){ go(null); }); });
+})();
+</script>
+<script>
+/* ===== Trợ lý tra cứu chạy offline: hiểu câu hỏi tiếng Việt bằng quy tắc, trả lời từ dữ liệu đang nạp ===== */
+(function(){
+'use strict';
+if (window.claude && window.claude.use) return; /* trên claude.ai dùng trợ lý Claude */
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var nf0 = new Intl.NumberFormat('vi-VN'), nf2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var A = function(){ return window.__APP; };
+var T = {}; (window.__TOOLS || []).forEach(function(t){ T[t.name] = t.execute; });
+var PROV = window.__PROVINCES || [];
+var de = function(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); };
+var pc = function(v){ return v == null ? '—' : nf2.format(v) + '%'; };
+var hh = function(v){ return v == null ? '—' : nf2.format(v) + ' giờ'; };
+var n0 = function(v){ return nf0.format(v || 0); };
+var ALIAS = { 'sai gon': 'HCM', 'tphcm': 'HCM', 'tp hcm': 'HCM', 'ho chi minh': 'HCM', 'hcm': 'HCM', 'hn': 'HNI', 'thua thien hue': 'HUE' };
+
+function codes(){ var s = {}; PROV.forEach(function(p){ s[p[0]] = p[1]; }); try { Object.keys(XL.inventory(A().DS).prov).forEach(function(k){ if (!s[k]) s[k] = k; }); } catch(e){} return s; }
+function findProv(q, raw){
+  var c = codes(), d = ' ' + de(q).replace(/[^a-z0-9 ]/g, ' ') + ' ';
+  var m = raw.toUpperCase().match(/\b[A-Z]{3}\b/g) || [];
+  for (var i = 0; i < m.length; i++) if (c[m[i]]) return m[i];
+  var best = null, bl = 0;
+  Object.keys(ALIAS).forEach(function(a){ if (d.indexOf(' ' + a + ' ') >= 0 && a.length > bl){ best = ALIAS[a]; bl = a.length; } });
+  PROV.forEach(function(p){ var n = de(p[1]).replace(/^tp\. /, ''); if (p[0] === 'DBN' && !/tinh dien bien|dien bien phu/.test(d)) return; if (d.indexOf(' ' + n + ' ') >= 0 && n.length > bl){ best = p[0]; bl = n.length; } });
+  if (best) return best;
+  var w = d.trim().split(/\s+/); for (var j = 0; j < w.length; j++){ var u = w[j].toUpperCase(); if (u.length === 3 && c[u]) return u; }
+  return null;
+}
+function pname(code){ var c = codes(); return c[code] && c[code] !== code ? code + ' (' + c[code] + ')' : code; }
+function fmtD(ms){ return XL.fmtDate(ms); }
+function findDates(q){
+  var st = A().ST, dd = de(q), y = new Date(st.dataDate || Date.now()).getFullYear();
+  var ds = []; (q.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/g) || []).forEach(function(s){ var p = s.split(/[\/\-.]/), yy = p[2] ? (+p[2] < 100 ? 2000 + +p[2] : +p[2]) : y; var ms = XL.mkLocal(yy, +p[1], +p[0]); if (ms != null) ds.push(ms); });
+  if (ds.length >= 2) return { from: fmtD(Math.min(ds[0], ds[1])), to: fmtD(Math.max(ds[0], ds[1])) };
+  if (ds.length === 1) return { from: fmtD(ds[0]), to: fmtD(ds[0]) };
+  var last = XL.addDays(st.dataDate, -1);
+  var k = dd.match(/(\d+) ngay (qua|gan|truoc)/);
+  if (k) return { from: fmtD(XL.addDays(last, 1 - +k[1])), to: fmtD(last) };
+  if (/tuan (nay|qua)|7 ngay/.test(dd)) return { from: fmtD(XL.addDays(last, -6)), to: fmtD(last) };
+  if (/hom qua|ngay qua/.test(dd)) return { from: fmtD(last), to: fmtD(last) };
+  if (/thang (nay|qua)|30 ngay/.test(dd)) return { from: fmtD(XL.addDays(last, -29)), to: fmtD(last) };
+  if (/toan bo|tat ca cac ngay|ca ky|tu dau/.test(dd)){ var inv = XL.inventory(A().DS); if (inv.bhMin != null) return { from: fmtD(XL.dayStart(inv.bhMin)), to: fmtD(last) }; }
+  return {};
+}
+function ky(sc){ return 'kỳ ' + sc.ky + (sc.tinh && sc.tinh !== 'Tất cả' ? ', ' + pname(sc.tinh) : ''); }
+
+/* ---- Các câu trả lời ---- */
+function aRanking(q, dates, n, which){
+  var r = T.province_ranking(Object.assign({}, dates)), list = r.xep_hang.filter(function(x){ return x.hang; });
+  if (!list.length) return 'Chưa có tỉnh nào đủ mẫu số (≥ 20 phiếu) để xếp hạng trong ' + 'kỳ ' + r.pham_vi.ky + '. ' + (r.xep_hang.filter(function(x){ return x.mau_so; }).map(function(x){ return pname(x.tinh) + ' ' + pc(x.ty_le_pct) + ' (' + x.dat + '/' + x.mau_so + ')'; }).join('; ') || '');
+  var sel = which === 'bottom' ? list.slice(-n).reverse() : list.slice(0, n);
+  var head = (which === 'bottom' ? n + ' tỉnh thấp nhất' : (n >= list.length ? 'Bảng xếp hạng' : 'Top ' + n)) + ' theo tỷ lệ đúng hạn, kỳ ' + r.pham_vi.ky + ' (' + list.length + ' tỉnh được xếp hạng, mục tiêu > ' + nf2.format(r.muc_tieu_pct) + '%):';
+  return head + '\n' + sel.map(function(x){ return '**Hạng ' + x.hang + '**: ' + pname(x.tinh) + ' – ' + pc(x.ty_le_pct) + ' (' + n0(x.dat) + '/' + n0(x.mau_so) + ')' + (x.dat_muc_tieu ? ' ✓ đạt' : ' · cần thêm ' + n0(x.can_them) + ' phiếu đạt'); }).join('\n');
+}
+function aRankOf(code, dates){
+  var r = T.province_ranking(Object.assign({}, dates)), list = r.xep_hang.filter(function(x){ return x.hang; }), me = r.xep_hang.filter(function(x){ return x.tinh === code; })[0];
+  if (!me || !me.mau_so) return pname(code) + ' chưa có dữ liệu trong kỳ ' + r.pham_vi.ky + '.';
+  if (!me.hang) return pname(code) + ' chưa đủ mẫu số để xếp hạng (mẫu số ' + me.mau_so + ' < 20): tỷ lệ ' + pc(me.ty_le_pct) + ' (' + me.dat + '/' + me.mau_so + ').';
+  return pname(code) + ' đứng **hạng ' + me.hang + '/' + list.length + '** về tỷ lệ đúng hạn kỳ ' + r.pham_vi.ky + ': **' + pc(me.ty_le_pct) + '** (' + n0(me.dat) + '/' + n0(me.mau_so) + '), ' + (me.dat_muc_tieu ? 'đạt mục tiêu.' : 'chưa đạt mục tiêu > ' + nf2.format(r.muc_tieu_pct) + '%, cần thêm ' + n0(me.can_them) + ' phiếu đạt.');
+}
+function aKpi(code, dates, focus){
+  var r = T.kpi_summary(Object.assign({}, dates, { province: code || 'ALL' })), c = r.chi_tieu, m = r.muc_tieu;
+  var L = [];
+  var rate = '**Tỷ lệ đúng hạn: ' + pc(c.ty_le_dung_han_pct) + '** (' + n0(c.dat) + ' đạt / ' + n0(c.mau_so) + ' = hoàn thành + tồn cuối kỳ)' + (m ? (m.dat_muc_tieu ? ' – đạt mục tiêu > ' + nf2.format(m.muc_tieu_pct) + '%.' : ' – chưa đạt mục tiêu > ' + nf2.format(m.muc_tieu_pct) + '%, thấp hơn ' + nf2.format(-m.chenh_diem_pct) + ' điểm, cần thêm ' + n0(m.can_them_phieu_dat) + ' phiếu đạt.') : '');
+  var parts = {
+    rate: rate,
+    recv: 'Tiếp nhận: **' + n0(c.tiep_nhan) + '** phiếu',
+    done: 'Hoàn thành: **' + n0(c.hoan_thanh) + '** (đạt ' + n0(c.dat) + ', quá hạn ' + n0(c.qua_han) + (c.chua_phan_loai ? ', chưa phân loại ' + n0(c.chua_phan_loai) : '') + ')',
+    back: 'Tồn cuối kỳ: **' + n0(c.ton_cuoi_ky) + '** · tồn quá hạn **' + n0(c.ton_qua_han) + '** · tồn trong hạn ' + n0(c.ton_trong_han),
+    time: 'Thời gian xử lý TB: **' + hh(c.tg_xu_ly_tb_gio) + '** (trên ' + n0(c.so_phieu_tinh_tg) + ' phiếu)'
+  };
+  var order = focus ? [focus] : ['rate', 'recv', 'done', 'back', 'time'];
+  if (focus && focus !== 'rate') order.push('rate');
+  order.forEach(function(k){ L.push('• ' + parts[k]); });
+  var rk = ''; if (code && (!focus || focus === 'rate')){ try { var rr = T.province_ranking(Object.assign({}, dates)), me = rr.xep_hang.filter(function(x){ return x.tinh === code; })[0]; if (me && me.hang) rk = '\n• Xếp hạng: **' + me.hang + '/' + rr.xep_hang.filter(function(x){ return x.hang; }).length + '** tỉnh'; } catch(e){} }
+  var hint = !c.hoan_thanh ? '\n(Kỳ này chưa có phiếu hoàn thành trong dữ liệu; có thể hỏi kèm ngày, ví dụ “ngày 25/11”.)' : '';
+  return (code ? pname(code) : 'Toàn bộ phạm vi') + ', ' + ky({ ky: r.ky }) + ':\n' + L.join('\n') + rk + hint;
+}
+function aTarget(dates, miss){
+  var r = T.province_ranking(Object.assign({}, dates, { min_denominator: 0 })), have = r.xep_hang.filter(function(x){ return x.mau_so; });
+  var bad = have.filter(function(x){ return !x.dat_muc_tieu; }), good = have.filter(function(x){ return x.dat_muc_tieu; });
+  var sel = miss ? bad : good;
+  return (miss ? 'Tỉnh **chưa đạt** mục tiêu > ' : 'Tỉnh **đạt** mục tiêu > ') + nf2.format(r.muc_tieu_pct) + '%, kỳ ' + r.pham_vi.ky + ': ' + sel.length + '/' + have.length + ' tỉnh có dữ liệu.' + (sel.length ? '\n' + sel.slice(0, 34).map(function(x){ return '• ' + pname(x.tinh) + ': ' + pc(x.ty_le_pct) + (miss ? ' · cần thêm ' + n0(x.can_them) : ''); }).join('\n') : '');
+}
+function aCauses(code, dates, dom){
+  var r = T.top_causes(Object.assign({}, dates, { province: code || 'ALL', n: 10, domain: dom || 'ALL' }));
+  if (!r.nguyen_nhan.length) return 'Không có nguyên nhân nào được ghi trong ' + ky(r.pham_vi) + '.';
+  return 'Top nguyên nhân' + (dom ? ' (' + XL.DOMAINS[dom] + ')' : '') + ', ' + ky(r.pham_vi) + ' (trên ' + n0(r.tiep_nhan) + ' phiếu tiếp nhận, ' + n0(r.id_thieu_nguyen_nhan) + ' phiếu chưa có nguyên nhân):\n' + r.nguyen_nhan.map(function(x, i){ return (i + 1) + '. ' + x.nguyen_nhan + ' – **' + n0(x.so_phieu) + '** phiếu' + (dom ? '' : ' · ' + x.linh_vuc); }).join('\n');
+}
+function aDevice(q, code, dates){
+  var r = T.terminal_device_stats(Object.assign({}, dates, code ? { province: code } : {})), d = de(q);
+  var L = ['Lỗi thiết bị đầu cuối, ' + ky(r.pham_vi) + ': **' + n0(r.phieu_thiet_bi_dau_cuoi) + '** phiếu (' + (r.tiep_nhan ? nf2.format(100 * r.phieu_thiet_bi_dau_cuoi / r.tiep_nhan) : '0') + '% tiếp nhận), hoàn thành ' + n0(r.hoan_thanh) + ', quá hạn ' + n0(r.qua_han) + ', TG xử lý TB ' + hh(r.tg_tb_gio) + '.'];
+  var wantType = /chung loai|loai thiet bi|model|hang|ont|modem|router|stb/.test(d), wantProv = /tinh/.test(d);
+  if (!r.phieu_thiet_bi_dau_cuoi) return L[0] + '\nHãy hỏi kèm ngày hoặc khoảng ngày có phiếu (ví dụ “lỗi thiết bị đầu cuối ngày 25/11”), hoặc đổi kỳ trên trang.';
+  if (!wantType || /nguyen nhan|loi gi|top/.test(d)) L.push('Nguyên nhân nhiều nhất:\n' + r.nguyen_nhan.slice(0, 6).map(function(x, i){ return (i + 1) + '. ' + x.ten + ' – ' + n0(x.so_phieu); }).join('\n'));
+  if (wantType || !wantProv){ var t = r.chung_loai || r.goi_y_tu_khoa_chung_loai || []; L.push((r.cot_chung_loai ? 'Theo chủng loại (cột “' + r.cot_chung_loai + '”):' : 'Chủng loại (gợi ý từ từ khóa trong ghi chú, tệp chưa có cột chủng loại):') + (t.length ? '\n' + t.slice(0, 8).map(function(x){ return '• ' + x.ten + ': ' + n0(x.so_phieu); }).join('\n') : ' chưa nhận diện được.')); }
+  if (wantProv) L.push('Theo tỉnh:\n' + r.theo_tinh.slice(0, 10).map(function(x){ return '• ' + pname(x.ten) + ': ' + n0(x.so_phieu); }).join('\n'));
+  return L.join('\n\n');
+}
+function aTrend(code, dates){
+  var r = T.daily_trend(Object.assign({}, dates, { province: code || 'ALL' }));
+  return 'Diễn biến theo ngày, ' + ky(r.pham_vi) + ':\n' + r.ngay.map(function(x){ return '• ' + x.ngay + ': tiếp nhận ' + n0(x.tiep_nhan) + ', hoàn thành ' + n0(x.hoan_thanh) + ', tỷ lệ ' + pc(x.ty_le_dung_han_pct) + ', TG TB ' + hh(x.tg_xu_ly_tb_gio) + ', tồn ' + n0(x.ton_cuoi_ky); }).join('\n');
+}
+function aLookup(tok){
+  var r = T.lookup_ticket({ query: tok });
+  if (!r.so_ket_qua) return 'Không tìm thấy phiếu nào có ID, mã báo hỏng hoặc mã thuê bao “' + tok + '”.';
+  return 'Tìm thấy ' + r.so_ket_qua + ' phiếu:\n' + r.phieu.map(function(p){ return '**ID ' + p.id + '** · ' + pname(p.tinh) + ' · thuê bao ' + p.thue_bao + ' · nhóm ' + p.nhom_kh + '\n  Báo hỏng ' + (p.bao_hong || '—') + ' → hoàn thành ' + (p.hoan_thanh || 'chưa') + (p.hen_sua_den ? ' · hẹn đến ' + p.hen_sua_den : '') + '\n  SLA: ' + p.ket_qua_sla + (p.gio_sla != null ? ' (' + nf2.format(p.gio_sla) + ' giờ)' : '') + (p.nguyen_nhan.length ? '\n  Nguyên nhân: ' + p.nguyen_nhan.join('; ') : '') + (p.ly_do_ton.length ? '\n  Lý do tồn: ' + p.ly_do_ton[0] : '') + (p.ghi_chu.length ? '\n  Ghi chú: ' + p.ghi_chu[0] : ''); }).join('\n\n');
+}
+function aInfo(){
+  var r = T.dataset_info({});
+  return 'Dữ liệu đang nạp: **' + r.tep + '** · ' + n0(r.so_dong) + ' dòng · ' + n0(r.so_id) + ' ID · ' + r.tinh.length + ' tỉnh (' + r.tinh.join(', ') + ').\nBáo hỏng từ ' + (r.bao_hong_tu || '—') + ' đến ' + (r.bao_hong_den || '—') + '.\nTrang đang xem kỳ ' + r.dang_xem.ky + ', ngày dữ liệu ' + r.dang_xem.ngay_du_lieu + ', mục tiêu > ' + nf2.format(r.muc_tieu_pct) + '%.';
+}
+var HELP = 'Tôi tra cứu trên dữ liệu đang nạp, không cần mạng. Bạn có thể hỏi, ví dụ:\n• Tỉnh hạng 1 / top 5 / 3 tỉnh thấp nhất\n• AGG đứng hạng mấy?\n• Tỷ lệ đúng hạn của Thanh Hóa ngày 25/11\n• Tồn quá hạn toàn quốc / Tiếp nhận 7 ngày qua\n• Tỉnh nào chưa đạt mục tiêu?\n• Nguyên nhân chủ yếu của AGG\n• Top lỗi thiết bị đầu cuối / chủng loại thiết bị\n• Có biến động bất thường không?\n• Diễn biến theo ngày từ 20/11 đến 25/11\n• Tra phiếu 2313289 (ID, mã báo hỏng hoặc mã thuê bao)\nKhông nói kỳ thì dùng kỳ đang chọn trên trang.';
+
+function answer(q){
+  var dates = findDates(q), code = findProv(q, q), d = de(q).replace(/tinh dien bien|dien bien phu/g, ' tinh ');
+  if (!A().DS) return 'Chưa có dữ liệu để tra cứu.';
+  if (/^(xin chao|chao|hello|hi|help|tro giup|huong dan|ban lam duoc gi|hoi gi)/.test(d.trim())) return HELP;
+  var tok = (q.match(/[A-Za-z0-9_\-.]*\d{5,}[A-Za-z0-9_\-.]*/) || [])[0];
+  if (tok && !/\d{1,2}[\/\-.]\d{1,2}/.test(tok) && (/phieu|thue bao|ma |id|tra |tim/.test(d) || q.trim() === tok)) return aLookup(tok);
+  if (/bien dong|bat thuong|dot bien|canh bao|danh gia|su co|vnpt ?net/.test(d) && !/thiet bi/.test(d)){ var a = T.assessment({}); return 'Đánh giá sơ bộ tự động (kỳ và bộ lọc đang chọn trên trang):\n' + a.van_ban; }
+  if (/thiet bi|dau cuoi|chung loai|\bont\b|modem|router|\bstb\b/.test(d)) return aDevice(q, code, dates);
+  if (/nguyen nhan|ly do|vi sao|tai sao/.test(d)) return aCauses(code, dates, null);
+  if (/chua dat|khong dat|duoi muc tieu/.test(d)) return aTarget(dates, true);
+  if (/(da )?dat muc tieu/.test(d) && !code) return aTarget(dates, false);
+  if (/theo ngay|xu huong|dien bien|tung ngay/.test(d)) return aTrend(code, dates);
+  var mh = d.match(/hang (\d+)/), mt = d.match(/top ?(\d+)/), mb = d.match(/(\d+) tinh (thap|kem|cuoi)/);
+  if (/hang may|thu may|dung thu|xep thu|hang bao nhieu|vi tri/.test(d) && code) return aRankOf(code, dates);
+  if (mh && !code){ var r = T.province_ranking(Object.assign({}, dates)), x = r.xep_hang.filter(function(y){ return y.hang === +mh[1]; })[0]; return x ? '**Hạng ' + x.hang + '** kỳ ' + r.pham_vi.ky + ': ' + pname(x.tinh) + ' – tỷ lệ đúng hạn ' + pc(x.ty_le_pct) + ' (' + n0(x.dat) + '/' + n0(x.mau_so) + ')' + (x.dat_muc_tieu ? ', đạt mục tiêu.' : ', cần thêm ' + n0(x.can_them) + ' phiếu đạt.') : 'Kỳ ' + r.pham_vi.ky + ' chỉ có ' + r.xep_hang.filter(function(y){ return y.hang; }).length + ' tỉnh được xếp hạng, không có hạng ' + mh[1] + '.'; }
+  if (mb) return aRanking(q, dates, +mb[1], 'bottom');
+  if (/thap nhat|kem nhat|cuoi bang|bet/.test(d) && !code) return aRanking(q, dates, 3, 'bottom');
+  if (mt && !code) return aRanking(q, dates, +mt[1], 'top');
+  if (/cao nhat|dan dau|tot nhat|nhat bang/.test(d) && !code) return aRanking(q, dates, 3, 'top');
+  if (/xep hang|bang xep|\brank|thu hang/.test(d)) return code ? aRankOf(code, dates) : aRanking(q, dates, 34, 'top');
+  var focus = /qua han/.test(d) && /ton/.test(d) ? 'back' : /\bton\b|ton dong|backlog/.test(d) ? 'back' : /tiep nhan|bao hong|so phieu|bao nhieu phieu/.test(d) ? 'recv' : /hoan thanh|da xu ly|qua han/.test(d) ? 'done' : /thoi gian|bao lau|trung binh|\bgio\b/.test(d) ? 'time' : /ty le|dung han|muc tieu|sla/.test(d) ? 'rate' : null;
+  if (focus || code || dates.from) return aKpi(code, dates, focus);
+  if (/du lieu|file|tep|cap nhat|nguon/.test(d)) return aInfo();
+  if (/tong quan|tinh hinh|bao cao|tom tat|chi tieu|so lieu/.test(d)) return aKpi(null, dates, null);
+  return 'Tôi chưa hiểu câu hỏi. ' + HELP;
+}
+function fmt(t){ return esc(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>'); }
+function add(role, text, cls){ var el = document.createElement('div'); el.className = 'msg ' + role + (cls ? ' ' + cls : ''); el.innerHTML = fmt(text); $('chatLog').appendChild(el); $('chatLog').scrollTop = 1e9; }
+function ask(q){
+  q = String(q || '').trim(); if (!q) return; $('chatIn').value = '';
+  add('u', q);
+  var out; try { out = answer(q); } catch(e){ out = 'Không tra cứu được: ' + (e && e.message ? e.message : e); add('a', out, 'err'); return; }
+  add('a', out);
+}
+window.__botAnswer = answer;
+var fab = $('chatFab'); fab.style.display = 'inline-flex';
+$('chat').querySelector('header small').textContent = 'Trả lời ngay từ số liệu trên trang, không cần mạng';
+fab.onclick = function(){ $('chat').classList.add('open'); fab.style.display = 'none'; $('chatIn').focus(); };
+$('chatClose').onclick = function(){ $('chat').classList.remove('open'); fab.style.display = 'inline-flex'; };
+$('chatNew').onclick = function(){ $('chatLog').innerHTML = ''; add('a', 'Xin chào! ' + HELP); };
+$('chatNew').onclick();
+$('chatSug').innerHTML = ['Tỉnh hạng 1', 'Top 5 tỉnh', 'Tỉnh nào chưa đạt mục tiêu?', 'Tồn quá hạn', 'Top lỗi thiết bị đầu cuối', 'Nguyên nhân chủ yếu', 'Có biến động bất thường không?'].map(function(s){ return '<button type="button">' + s + '</button>'; }).join('');
+$('chatForm').addEventListener('submit', function(e){ e.preventDefault(); ask($('chatIn').value); });
+$('chatIn').addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); ask($('chatIn').value); } });
+$('chatSug').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) ask(b.textContent); });
+})();
+</script>
+
 
 </body>
 </html>
