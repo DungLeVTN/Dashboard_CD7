@@ -35,6 +35,10 @@ Menu **Xếp hạng tỉnh theo tháng** xếp hạng 34 tỉnh/thành theo từ
 - Bảng tổng hợp tỉnh × tháng: hạng và tỷ lệ từng tháng, nền xanh đạt mục tiêu, nền đỏ chưa đạt; bấm tiêu đề tháng để sắp xếp.
 - Mỗi tháng tính như một kỳ riêng từ ngày 01 đến cuối tháng (tháng chưa hết tính lũy kế đến ngày trước Ngày dữ liệu), cùng công thức tỷ lệ với mục Tỷ lệ XLDV đúng hạn. Tỉnh không có phiếu hoàn thành trong tháng được ghi "chưa có dữ liệu" và không xếp hạng (T9 hiện chỉ có TP.HCM).
 
+## Thời gian xử lý trung bình
+
+**Thời gian xử lý TB = Tổng giờ xử lý / Số phiếu hoàn thành trong kỳ.** Phiếu hoàn thành là phiếu có Ngày hoàn thành trong kỳ (tháng); giờ xử lý của mỗi phiếu = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận), không tính đến Hẹn sửa từ/Hẹn sửa đến. Chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng năm 2025 trở về trước không tính vào thời gian TB (cả tổng giờ và số phiếu), nhưng vẫn tính vào số phiếu hoàn thành, tồn và tỷ lệ đúng hạn. Hẹn sửa đến chỉ dùng để đánh giá đúng hạn (SLA). Công thức này dùng chung cho Tổng quan, theo tỉnh, theo ngày, cảnh báo, nhận xét, trợ lý tra cứu và Báo cáo AI.
+
 ## Cảnh báo và nhận xét tự động
 
 Đầu trang có **Cảnh báo tự động** (tỉnh tụt hạng ≥ 5 bậc, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến) so với kỳ trước cùng độ dài. Mục Tổng quan có **Nhận xét tự động** về chỉ tiêu, xu hướng, xếp hạng, nguyên nhân chính, lỗi thiết bị đầu cuối. Trợ lý tra cứu trả lời thêm: cảnh báo, nhận xét, so sánh tỉnh, top tồn quá hạn, thời gian xử lý.

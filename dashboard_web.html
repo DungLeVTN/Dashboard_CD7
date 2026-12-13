@@ -355,7 +355,7 @@ table.mr-mx td.mc.ok{background:var(--ok-bg)}table.mr-mx td.mc.bad{background:va
     <button class="kpi warnk" data-set="backOver" title="Phiếu tồn cuối kỳ đã vượt ngưỡng SLA tại mốc cuối kỳ. Không hẹn: mốc − Ngày báo hỏng > ngưỡng nhóm (CA 6, CB 12, DA 4, DB 5, DC 6 giờ). Có hẹn: mốc − Hẹn sửa đến ≥ 2 giờ. Không dùng nhãn Tồn quá hạn ở cột A.">
       <span class="k-label">Tồn quá hạn</span><span class="k-val" id="kOver">—</span><span class="k-sub" id="kOverSub"></span>
     </button>
-    <button class="kpi" data-set="timed" title="Tổng giờ (theo quy tắc có/không hẹn) của các ID hoàn thành trong kỳ / số ID có thời gian hợp lệ. Giữ giá trị âm khi hoàn thành trước hẹn.">
+    <button class="kpi" data-set="timed" title="Tổng (Ngày hoàn thành − Ngày báo hỏng) của các phiếu hoàn thành trong kỳ / số phiếu hoàn thành trong kỳ. Không tính đến ngày hẹn; chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026.">
       <span class="k-label">Thời gian xử lý TB</span><span class="k-val" id="kAvg">—</span><span class="k-sub" id="kAvgSub"></span>
     </button>
   </section>
@@ -381,7 +381,7 @@ table.mr-mx td.mc.ok{background:var(--ok-bg)}table.mr-mx td.mc.bad{background:va
       <li>Mỗi ID báo hỏng là một phiếu; các dòng cùng ID (tiếp nhận, tồn, hoàn thành) gộp thành một hồ sơ. Một thuê bao có nhiều ID vẫn là nhiều phiếu.</li>
       <li>Tiếp nhận: ID có Ngày báo hỏng trong kỳ. Hoàn thành: ID có Ngày hoàn thành trong kỳ (kể cả báo từ kỳ trước). Tồn cuối kỳ: ID đã báo trước mốc cuối kỳ và chưa hoàn thành tại mốc đó; phiếu hoàn thành trong kỳ không tính thêm vào tồn.</li>
       <li>Giờ SLA – không hẹn: Ngày hoàn thành − Ngày báo hỏng; đạt nếu CA ≤ 6, CB ≤ 12, DA ≤ 4, DB ≤ 5, DC ≤ 6 giờ. Có Hẹn sửa đến: Ngày hoàn thành − Hẹn sửa đến; đạt khi &lt; 2 giờ (đúng 2 giờ là quá hạn), giữ giá trị âm.</li>
-      <li>Giờ xử lý (cho thời gian trung bình) – không hẹn: bằng giờ SLA. Có hẹn: độ lệch so với khung [Hẹn sửa từ, Hẹn sửa đến]: trong khung = 0, trước khung = Hẹn sửa từ − Ngày hoàn thành, sau khung = Ngày hoàn thành − Hẹn sửa đến. Thiếu Hẹn sửa từ hoặc Hẹn sửa từ sau Hẹn sửa đến thì không tính giờ xử lý (đếm thiếu dữ liệu).</li>
+      <li>Thời gian xử lý trung bình = Tổng giờ xử lý / Số phiếu hoàn thành trong kỳ (phiếu có Ngày hoàn thành trong kỳ). Giờ xử lý của mỗi phiếu = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận), không tính đến Hẹn sửa từ/Hẹn sửa đến. Chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng năm 2025 trở về trước không tính vào cả tử số và mẫu số. Phiếu có Ngày hoàn thành trước Ngày báo hỏng hoặc bị loại do lỗi dữ liệu thì không tính (đếm thiếu dữ liệu).</li>
       <li>Tồn quá hạn: phiếu tồn cuối kỳ đã vượt ngưỡng tại mốc cuối kỳ (không hẹn: mốc − Ngày báo hỏng &gt; ngưỡng nhóm; có hẹn: mốc − Hẹn sửa đến ≥ 2 giờ). Không dùng nhãn “Tồn quá hạn” ở cột A vì nhãn đó gán lúc trích xuất.</li>
       <li>Biểu đồ theo tỉnh và ngày: mỗi ngày tính như một kỳ riêng; mỗi tỉnh giữ cùng một màu ở mọi biểu đồ.</li>
       <li>Tỷ lệ đúng hạn = 100 × đạt / (hoàn thành + tồn cuối kỳ). Mẫu số bằng 0 hiển thị “—”. Tiếp nhận là chỉ tiêu riêng, không vào mẫu số.</li>
@@ -786,7 +786,7 @@ var XL = (function () {
         if (r.f.bhErr) addIssue(ds, p, 'date', 'Ngày báo hỏng lỗi ở dòng ' + r.excelRow + ': ' + r.f.bhErr, [r.excelRow], true);
         if (r.f.htErr) addIssue(ds, p, 'date', 'Ngày hoàn thành lỗi ở dòng ' + r.excelRow + ': ' + r.f.htErr, [r.excelRow], true);
         if (r.f.hDenErr) { addIssue(ds, p, 'appt', 'Hẹn sửa đến sai định dạng ở dòng ' + r.excelRow + ': ' + r.f.hDenErr + ' – phiếu không được coi là “không hẹn”', [r.excelRow], false); p.hDenErr = true; }
-        if (r.f.hTuErr) { addIssue(ds, p, 'appt', 'Hẹn sửa từ sai định dạng ở dòng ' + r.excelRow + ': ' + r.f.hTuErr + ' – không tính giờ xử lý cho trung bình nếu phiếu có hẹn', [r.excelRow], false); p.hTuErr = true; }
+        if (r.f.hTuErr) { addIssue(ds, p, 'appt', 'Hẹn sửa từ sai định dạng ở dòng ' + r.excelRow + ': ' + r.f.hTuErr + '', [r.excelRow], false); p.hTuErr = true; }
         if (r.f.nn) {
           var key = r.f.nhom + '\u0001' + r.f.nn;
           if (!p.causeKeys[key]) { p.causeKeys[key] = { nhom: r.f.nhom, nn: r.f.nn, rows: [] }; p.causes.push(p.causeKeys[key]); }
@@ -802,7 +802,7 @@ var XL = (function () {
       p.group = p.pcode ? p.pcode.slice(0, 2) : UNKNOWN;
       p.sla = evalSLA(p);
       if (!p.excluded && p.hDen != null && !p.hDenErr && !p.hTuErr && !p.hTuConflict && (p.hTu == null || p.hTu > p.hDen))
-        addIssue(ds, p, 'appt', (p.hTu == null ? 'Có Hẹn sửa đến nhưng thiếu Hẹn sửa từ' : 'Hẹn sửa từ sau Hẹn sửa đến') + ' (dòng ' + p.rows.map(function (r) { return r.excelRow; }).join(', ') + ') – không tính giờ xử lý cho trung bình, SLA vẫn đánh giá theo Hẹn sửa đến', p.rows.map(function (r) { return r.excelRow; }), false);
+        addIssue(ds, p, 'appt', (p.hTu == null ? 'Có Hẹn sửa đến nhưng thiếu Hẹn sửa từ' : 'Hẹn sửa từ sau Hẹn sửa đến') + ' (dòng ' + p.rows.map(function (r) { return r.excelRow; }).join(', ') + ') – SLA vẫn đánh giá theo Hẹn sửa đến; giờ xử lý vẫn tính = Ngày hoàn thành − Ngày báo hỏng', p.rows.map(function (r) { return r.excelRow; }), false);
     });
     ds.noIdRows.forEach(function (r) { ds.issues.push({ id: '', kind: 'noid', msg: 'Dòng ' + r.excelRow + ' không có ID báo hỏng – không đưa vào chỉ tiêu', rows: [r.excelRow], excludes: true }); });
     ds.profiles = list; ds.byId = byId;
@@ -813,29 +813,29 @@ var XL = (function () {
   }
 
   /* SLA của một phiếu hoàn thành; dùng độ chính xác gốc (ms) */
-  /* Giờ xử lý cho trung bình của phiếu có hẹn: độ lệch so với khung [Hẹn sửa từ, Hẹn sửa đến] */
-  function apptProc(p) {
-    if (p.hTuErr || p.hTuConflict) return { v: null, why: 'Hẹn sửa từ lỗi định dạng/xung đột' };
-    if (p.hTu == null) return { v: null, why: 'Có hẹn nhưng thiếu Hẹn sửa từ' };
-    if (p.hTu > p.hDen) return { v: null, why: 'Hẹn sửa từ sau Hẹn sửa đến' };
-    if (p.ht < p.hTu) return { v: (p.hTu - p.ht) / 36e5, why: 'Trước khung hẹn: Hẹn sửa từ − Ngày hoàn thành', pos: 'before' };
-    if (p.ht > p.hDen) return { v: (p.ht - p.hDen) / 36e5, why: 'Sau khung hẹn: Ngày hoàn thành − Hẹn sửa đến', pos: 'after' };
-    return { v: 0, why: 'Trong khung hẹn: 0', pos: 'inside' };
+  /* SLA (hours = giờ SLA) và giờ xử lý (proc) tách biệt; độ chính xác gốc (ms).
+     Giờ xử lý (cho thời gian trung bình) = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận) với mọi phiếu, không tính đến hẹn. */
+  var PROC_WHY = 'Ngày hoàn thành − Ngày báo hỏng (không tính hẹn)';
+  /* Chỉ tính thời gian TB cho phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng năm 2025 trở về trước không tính */
+  var PROC_FROM = new Date(2026, 0, 1).getTime(), PROC_OLD_WHY = 'Báo hỏng trước 01/01/2026: không tính thời gian TB';
+  function withProc(r, p, h2) {
+    if (p.bh < PROC_FROM) { r.proc = null; r.procOld = true; r.procWhy = PROC_OLD_WHY; }
+    else { r.proc = h2; r.procWhy = PROC_WHY; }
+    return r;
   }
-  /* SLA (hours = giờ SLA) và giờ xử lý (proc) tách biệt; độ chính xác gốc (ms) */
   function evalSLA(p) {
     if (p.excluded) return { status: 'excluded', hours: null, proc: null, mode: null, why: 'Phiếu có lỗi/xung đột dữ liệu' };
     if (p.ht == null) return { status: 'open', hours: null, proc: null, mode: null, why: '' };
     if (p.ht < p.bh) return { status: 'unk', hours: null, proc: null, mode: null, why: 'Ngày hoàn thành trước Ngày báo hỏng', procWhy: 'Ngày hoàn thành trước Ngày báo hỏng' };
-    if (p.hDenErr || p.hDenConflict) return { status: 'unk', hours: null, proc: null, mode: 'hen', why: 'Hẹn sửa đến lỗi định dạng/xung đột', procWhy: 'Hẹn sửa đến lỗi định dạng/xung đột' };
-    if (p.hDen != null) {
-      var h = (p.ht - p.hDen) / 36e5, ap = apptProc(p);
-      return { status: h < 2 ? 'ok' : 'late', hours: h, proc: ap.v, procWhy: ap.why, mode: 'hen', limit: 2, why: 'Theo hẹn: hoàn thành − hẹn sửa đến ' + (h < 2 ? '< 2 giờ' : '≥ 2 giờ') };
-    }
     var h2 = (p.ht - p.bh) / 36e5;
-    if (!p.pcode) return { status: 'unk', hours: h2, proc: h2, procWhy: 'Không hẹn: Ngày hoàn thành − Ngày báo hỏng', mode: 'khong-hen', why: 'Mã phân loại KH "' + (p.p || 'trống') + '" chưa xác định nhóm' };
+    if (p.hDenErr || p.hDenConflict) return withProc({ status: 'unk', hours: null, mode: 'hen', why: 'Hẹn sửa đến lỗi định dạng/xung đột' }, p, h2);
+    if (p.hDen != null) {
+      var h = (p.ht - p.hDen) / 36e5;
+      return withProc({ status: h < 2 ? 'ok' : 'late', hours: h, mode: 'hen', limit: 2, why: 'Theo hẹn: hoàn thành − hẹn sửa đến ' + (h < 2 ? '< 2 giờ' : '≥ 2 giờ') }, p, h2);
+    }
+    if (!p.pcode) return withProc({ status: 'unk', hours: h2, mode: 'khong-hen', why: 'Mã phân loại KH "' + (p.p || 'trống') + '" chưa xác định nhóm' }, p, h2);
     var lim = GROUP_LIMIT[p.group];
-    return { status: h2 <= lim ? 'ok' : 'late', hours: h2, proc: h2, procWhy: 'Không hẹn: Ngày hoàn thành − Ngày báo hỏng', mode: 'khong-hen', limit: lim, why: 'Không hẹn: ' + p.group + ' ngưỡng ≤ ' + lim + ' giờ' };
+    return withProc({ status: h2 <= lim ? 'ok' : 'late', hours: h2, mode: 'khong-hen', limit: lim, why: 'Không hẹn: ' + p.group + ' ngưỡng ≤ ' + lim + ' giờ' }, p, h2);
   }
   /* Trạng thái của phiếu tồn tại mốc E: 'over' | 'in' | 'unk' */
   function backlogStatus(p, E) {
@@ -888,13 +888,13 @@ var XL = (function () {
   }
 
   function aggregate(list, S, E) {
-    var a = { received: [], completed: [], backlog: [], backOver: [], backIn: [], backUnk: [], ok: [], late: [], unk: [], timed: [], hoursSum: 0 };
+    var a = { received: [], completed: [], backlog: [], backOver: [], backIn: [], backUnk: [], ok: [], late: [], unk: [], timed: [], hoursSum: 0, oldTime: 0 };
     list.forEach(function (p) {
       if (p.bh >= S && p.bh < E) a.received.push(p);
       if (p.ht != null && p.ht >= S && p.ht < E) {
         a.completed.push(p);
         var st = p.sla.status; (st === 'ok' ? a.ok : st === 'late' ? a.late : a.unk).push(p);
-        if (p.sla.proc != null) { a.timed.push(p); a.hoursSum += p.sla.proc; }
+        if (p.sla.proc != null) { a.timed.push(p); a.hoursSum += p.sla.proc; } else if (p.sla.procOld) a.oldTime++;
       }
       if (p.bh < E && (p.ht == null || p.ht >= E)) {
         a.backlog.push(p);
@@ -904,7 +904,7 @@ var XL = (function () {
     a.denom = a.completed.length + a.backlog.length;
     a.rate = a.denom ? 100 * a.ok.length / a.denom : null;
     a.avg = a.timed.length ? a.hoursSum / a.timed.length : null;
-    a.missingTime = a.completed.length - a.timed.length;
+    a.missingTime = a.completed.length - a.timed.length - a.oldTime;
     return a;
   }
 
@@ -1446,7 +1446,7 @@ function runSelfTests(XL) {
   function run(ds, from, to, dataDate, f) { var o = { dataDate: dataDate || d12, from: from, to: to }; f = f || ALL; o.prov = f.prov; o.service = f.service; o.group = f.group; return XL.compute(ds, o); }
   function prof(ds, id) { return ds.byId[id]; }
 
-  /* 1. Nhánh có hẹn: giờ SLA = I − K; giờ xử lý = độ lệch so với khung [J, K] */
+  /* 1. Nhánh có hẹn: giờ SLA = I − K; giờ xử lý = Ngày hoàn thành − Ngày báo hỏng (không tính hẹn) */
   var J = D(10, 10), K = D(10, 12);
   var hen = XL.loadAOA(aoa([
     mk({ 'ID báo hỏng': 'A09', 'Ngày báo hỏng': D(10, 8), 'Hẹn sửa từ': J, 'Hẹn sửa đến': K, 'Ngày hoàn thành': D(10, 9) }),
@@ -1456,13 +1456,13 @@ function runSelfTests(XL) {
     mk({ 'ID báo hỏng': 'A13', 'Ngày báo hỏng': D(10, 8), 'Hẹn sửa từ': J, 'Hẹn sửa đến': K, 'Ngày hoàn thành': D(10, 13) }),
     mk({ 'ID báo hỏng': 'A14', 'Ngày báo hỏng': D(10, 8), 'Hẹn sửa từ': J, 'Hẹn sửa đến': K, 'Ngày hoàn thành': D(10, 14) })
   ]), { fileName: 'test_hen' });
-  var exp = { A09: [1, -3, 'ok'], A10: [0, -2, 'ok'], A11: [0, -1, 'ok'], A12: [0, 0, 'ok'], A13: [1, 1, 'ok'], A14: [2, 2, 'late'] };
+  var exp = { A09: [1, -3, 'ok'], A10: [2, -2, 'ok'], A11: [3, -1, 'ok'], A12: [4, 0, 'ok'], A13: [5, 1, 'ok'], A14: [6, 2, 'late'] };
   Object.keys(exp).forEach(function (id) {
     var s = prof(hen, id).sla;
     check('Có hẹn 10:00–12:00, hoàn thành ' + id.slice(1) + ':00 → giờ xử lý ' + exp[id][0] + ', giờ SLA ' + exp[id][1] + ', ' + (exp[id][2] === 'ok' ? 'đạt' : 'quá hạn'), exp[id], [s.proc, s.hours, s.status]);
   });
   var rh = run(hen, d10, d10);
-  check('Trung bình giờ xử lý 6 ca = (1+0+0+0+1+2)/6 (không lẫn giờ SLA −0,5)', 4 / 6, rh.total.avg);
+  check('Trung bình giờ xử lý 6 ca = (1+2+3+4+5+6)/6, tính từ Ngày báo hỏng, không theo hẹn', 3.5, rh.total.avg);
   var hen2 = XL.loadAOA(aoa([
     mk({ 'ID báo hỏng': 'B1', 'Ngày báo hỏng': D(10, 8), 'Hẹn sửa từ': J, 'Hẹn sửa đến': K, 'Ngày hoàn thành': D(10, 13, 59) }),
     mk({ 'ID báo hỏng': 'B2', 'ID phân loại khách hàng': '1', 'Ngày báo hỏng': D(10, 1), 'Hẹn sửa từ': J, 'Hẹn sửa đến': K, 'Ngày hoàn thành': D(10, 13) }),
@@ -1471,15 +1471,23 @@ function runSelfTests(XL) {
     mk({ 'ID báo hỏng': 'B5', 'Ngày báo hỏng': D(10, 8), 'Hẹn sửa từ': 'abc', 'Hẹn sửa đến': K, 'Ngày hoàn thành': D(10, 13) }),
     mk({ 'ID báo hỏng': 'B6', 'Ngày báo hỏng': D(10, 8), 'Hẹn sửa đến': 'sáng mai', 'Ngày hoàn thành': D(10, 9) })
   ]), {});
-  check('Có hẹn: muộn 1 giờ 59 phút → đạt; giờ xử lý = giờ SLA', ['ok', 1 + 59 / 60, 1 + 59 / 60], [prof(hen2, 'B1').sla.status, prof(hen2, 'B1').sla.proc, prof(hen2, 'B1').sla.hours]);
+  check('Có hẹn: muộn 1 giờ 59 phút → đạt', ['ok', 1 + 59 / 60], [prof(hen2, 'B1').sla.status, prof(hen2, 'B1').sla.hours]);
+  check('Có hẹn: giờ xử lý = Ngày hoàn thành − Ngày báo hỏng (5 giờ 59 phút)', 5 + 59 / 60, prof(hen2, 'B1').sla.proc);
   check('Có hẹn, khách hàng doanh nghiệp DA: dùng ngưỡng < 2 giờ theo hẹn', 'ok', prof(hen2, 'B2').sla.status);
-  check('Có K, thiếu J → không có giờ xử lý, SLA vẫn đánh giá, được liệt kê', [null, 'ok', true], [prof(hen2, 'B3').sla.proc, prof(hen2, 'B3').sla.status, hen2.issues.some(function (i) { return i.id === 'B3'; })]);
-  check('J sau K → không có giờ xử lý, được liệt kê', [null, true], [prof(hen2, 'B4').sla.proc, hen2.issues.some(function (i) { return i.id === 'B4' && /sau Hẹn sửa đến/.test(i.msg); })]);
-  check('J sai định dạng → không có giờ xử lý, SLA vẫn theo K', [null, 'ok'], [prof(hen2, 'B5').sla.proc, prof(hen2, 'B5').sla.status]);
+  check('Có K, thiếu J → vẫn có giờ xử lý 5 giờ, SLA vẫn đánh giá, được liệt kê', [5, 'ok', true], [prof(hen2, 'B3').sla.proc, prof(hen2, 'B3').sla.status, hen2.issues.some(function (i) { return i.id === 'B3'; })]);
+  check('J sau K → vẫn có giờ xử lý 5 giờ, được liệt kê', [5, true], [prof(hen2, 'B4').sla.proc, hen2.issues.some(function (i) { return i.id === 'B4' && /sau Hẹn sửa đến/.test(i.msg); })]);
+  check('J sai định dạng → vẫn có giờ xử lý 5 giờ, SLA vẫn theo K', [5, 'ok'], [prof(hen2, 'B5').sla.proc, prof(hen2, 'B5').sla.status]);
   check('K sai định dạng → SLA chưa phân loại, không coi là không hẹn', ['unk', true], [prof(hen2, 'B6').sla.status, hen2.issues.some(function (i) { return i.id === 'B6' && i.kind === 'appt'; })]);
   var rh2 = run(hen2, d10, d10);
   check('Đối soát: hoàn thành = đạt + quá hạn + chưa phân loại', rh2.total.completed.length, rh2.total.ok.length + rh2.total.late.length + rh2.total.unk.length);
-  check('Trung bình chỉ trên phiếu có giờ xử lý; công bố số thiếu dữ liệu', [2, 4], [rh2.total.timed.length, rh2.total.missingTime]);
+  check('Mọi phiếu hoàn thành đều có giờ xử lý, kể cả hẹn lỗi', [6, 0], [rh2.total.timed.length, rh2.total.missingTime]);
+  check('Trung bình = tổng (hoàn thành − báo hỏng) / số phiếu hoàn thành', (5 + 59 / 60 + 12 + 5 + 5 + 5 + 1) / 6, rh2.total.avg);
+  var old = XL.loadAOA(aoa([
+    mk({ 'ID báo hỏng': 'O1', 'Ngày báo hỏng': XL.fmtDT(XL.mkLocal(2025, 12, 31, 23)), 'Ngày hoàn thành': D(10, 8) }),
+    mk({ 'ID báo hỏng': 'O2', 'Ngày báo hỏng': D(10, 6), 'Ngày hoàn thành': D(10, 8) })
+  ]), {});
+  var ro = run(old, d10, d10);
+  check('Phiếu báo hỏng trước 01/01/2026 không tính thời gian TB (cả tử và mẫu), không coi là thiếu dữ liệu', [null, 1, 1, 0, 2, 2], [prof(old, 'O1').sla.proc, ro.total.timed.length, ro.total.oldTime, ro.total.missingTime, ro.total.completed.length, ro.total.avg]);
 
   /* 2. Ngưỡng không hẹn cho 5 nhóm: đúng ngưỡng đạt, vượt 1 giây quá hạn */
   var lim = [['CA', '9', 6], ['CB', '13', 12], ['DA', '1', 4], ['DB', '4', 5], ['DC', '8', 6]], rows = [];
@@ -1880,7 +1888,7 @@ function renderKPIs(){
   $('kOver').textContent = t ? nf0.format(t.backOver.length) : '—';
   $('kOverSub').innerHTML = t ? (t.backlog.length ? esc(fmtPct(100 * t.backOver.length / t.backlog.length) + ' tồn cuối kỳ · tại 00:00 ' + XL.fmtDate(RES.E)) + '<br><a data-set="backIn">Trong hạn ' + nf0.format(t.backIn.length) + '</a>' + (t.backUnk.length ? ' · <a data-set="backUnk">Chưa phân loại ' + nf0.format(t.backUnk.length) + '</a>' : '') : 'Không có phiếu tồn') : '';
   $('kAvg').textContent = t ? (t.avg == null ? '—' : fmtH(t.avg) + ' giờ') : '—';
-  $('kAvgSub').textContent = t ? (t.avg == null ? 'Không có phiếu hoàn thành có giờ xử lý hợp lệ' : nf0.format(t.timed.length) + ' phiếu tham gia tính' + (t.missingTime ? ' · ' + t.missingTime + ' phiếu thiếu dữ liệu' : '')) : '';
+  $('kAvgSub').textContent = t ? (t.avg == null ? 'Không có phiếu hoàn thành có giờ xử lý hợp lệ' : nf0.format(t.timed.length) + ' phiếu tham gia tính' + (t.oldTime ? ' · ' + nf0.format(t.oldTime) + ' phiếu báo hỏng trước 2026 không tính' : '') + (t.missingTime ? ' · ' + t.missingTime + ' phiếu thiếu dữ liệu' : '')) : '';
   document.querySelectorAll('.kpi').forEach(function(k){ k.classList.toggle('active', k.dataset.set === VIEW.key); });
 }
 
@@ -1947,7 +1955,7 @@ function renderCharts(){
   var dayTitle = function(items){ return 'Ngày ' + XL.fmtDate(days[items[0].dataIndex]); };
   $('recvScope').textContent = 'Số phiếu (ID) theo Ngày báo hỏng, mỗi ngày một nhóm cột, mỗi tỉnh một màu. Ngày không có phiếu là 0. Bấm vào cột để xem phiếu.';
   $('rateScope').textContent = 'Đường nét đứt: mục tiêu > ' + nf0.format(curTarget()) + '%. Mỗi ngày tính như một kỳ riêng: đạt trong ngày / (hoàn thành trong ngày + tồn tại 00:00 ngày kế tiếp). Tỷ lệ cả kỳ xem ở ô chỉ tiêu, không lấy trung bình các ngày. Ngày có mẫu số 0 không có điểm.' + oneDay;
-  $('avgScope').textContent = 'Giờ xử lý trung bình theo Ngày hoàn thành (không hẹn: hoàn thành − báo hỏng; có hẹn: độ lệch so với khung hẹn). Ngày không có phiếu hoàn thành không có điểm, đường nối qua.' + oneDay;
+  $('avgScope').textContent = 'Giờ xử lý trung bình theo Ngày hoàn thành: tổng (Ngày hoàn thành − Ngày báo hỏng) / số phiếu hoàn thành, không tính hẹn, chỉ phiếu báo hỏng từ 01/01/2026. Ngày không có phiếu hoàn thành không có điểm, đường nối qua.' + oneDay;
   if (!provs.length){ ['chRecv','chRate','chAvg'].forEach(function(id){ chartEmpty(id, 'Không có phiếu nào khớp bộ lọc.'); }); }
   else {
     var PD = RES.provDaily;
@@ -2107,7 +2115,7 @@ function renderDetail(list){
   pager(list.length, PAGE_IDS);
   var page = list.slice(VIEW.page * PAGE_IDS, (VIEW.page + 1) * PAGE_IDS);
   var idCol = DS.colMap.id, preCols = {}; ['note','lydo','nn','nhom'].forEach(function(k){ if (DS.colMap[k] != null) preCols[DS.colMap[k]] = 1; });
-  var h = '<div class="tbl-wrap"><table class="t"><thead><tr><th title="Số dòng trong Excel gốc">Dòng Excel</th>' + DS.headers.map(function(x){ return '<th>' + esc(x) + '</th>'; }).join('') + '<th class="calc" title="Suy ra từ ID phân loại khách hàng">Mã / nhóm KH</th><th class="calc" title="Không hẹn: hoàn thành − báo hỏng; có hẹn: hoàn thành − hẹn sửa đến">Giờ SLA</th><th class="calc" title="Giờ dùng cho thời gian trung bình. Không hẹn: hoàn thành − báo hỏng; có hẹn: độ lệch so với khung hẹn">Giờ xử lý</th><th class="calc">Kết quả SLA</th></tr></thead><tbody>';
+  var h = '<div class="tbl-wrap"><table class="t"><thead><tr><th title="Số dòng trong Excel gốc">Dòng Excel</th>' + DS.headers.map(function(x){ return '<th>' + esc(x) + '</th>'; }).join('') + '<th class="calc" title="Suy ra từ ID phân loại khách hàng">Mã / nhóm KH</th><th class="calc" title="Không hẹn: hoàn thành − báo hỏng; có hẹn: hoàn thành − hẹn sửa đến">Giờ SLA</th><th class="calc" title="Giờ dùng cho thời gian trung bình: Ngày hoàn thành − Ngày báo hỏng, không tính hẹn">Giờ xử lý</th><th class="calc">Kết quả SLA</th></tr></thead><tbody>';
   page.forEach(function(p, gi){
     p.rows.forEach(function(r, ri){
       h += '<tr class="' + (gi % 2 ? 'g2' : 'g1') + '"><td class="num">' + r.excelRow + '</td>';
