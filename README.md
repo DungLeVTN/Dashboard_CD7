@@ -42,7 +42,7 @@ Dữ liệu lớn nên lần đầu mở trang mất vài giây để tải và 
 
 ## Tích hợp AI (trợ lý tra cứu và Báo cáo AI)
 
-Mặc định AI đang **tắt**: trợ lý trả lời bằng bộ tra cứu offline, mục **Báo cáo AI** tạo bản nháp tự động từ số liệu (vẫn tải Word/PDF được).
+AI đã **bật** và gọi máy chủ `https://dashboard-eight-tau.vercel.app/api/ai` (adapter **OpenAI**). Khi máy chủ chưa có khóa hoặc lỗi, trợ lý trả lời bằng bộ tra cứu offline, mục **Báo cáo AI** tạo bản nháp tự động từ số liệu (vẫn tải Word/PDF được).
 
 Cách hoạt động:
 
@@ -62,16 +62,16 @@ Các bước bật AI:
 
    | Biến | Giá trị |
    |---|---|
-   | `AI_PROVIDER` | `custom` (adapter điền ở bước 2); để `mock` nếu chỉ muốn thử |
-   | `AI_API_URL` | Địa chỉ API của nhà cung cấp AI |
-   | `AI_API_KEY` | Khóa API |
-   | `AI_MODEL` | Tên mô hình |
+   | `AI_API_URL` | `https://api.openai.com/v1/chat/completions` (mặc định đã là địa chỉ này) |
+   | `AI_API_KEY` | Khóa `sk-...` tạo ở platform.openai.com, bật **Sensitive** |
+   | `AI_MODEL` | Tên mô hình trong tài khoản OpenAI, ví dụ `gpt-4o` |
+   | `AI_PROVIDER` | Bỏ trống (có khóa thì tự dùng `openai`); `mock` nếu chỉ muốn thử; `custom` cho nhà cung cấp khác |
    | `AI_ALLOWED_ORIGINS` | `https://dunglevtn.github.io` (thêm địa chỉ khác nếu cần, cách nhau dấu phẩy) |
    | `AI_RATE_PER_MIN` | Số lượt gọi tối đa mỗi phút cho một IP (mặc định 20) |
    | `AI_MAX_TOKENS` | Độ dài trả lời tối đa (mặc định 4000) |
 
-2. **Adapter.** Trong `api/ai.js`, hàm `ADAPTERS.custom` có 3 chỗ đánh dấu `TODO`: đổi tin nhắn và công cụ sang định dạng của nhà cung cấp, gọi API với header xác thực đúng, đọc câu trả lời về dạng `{ text, tool_calls }`. Lời dặn hệ thống (phạm vi trả lời, văn phong báo cáo) nằm ở biến `SYSTEM` trong cùng tệp.
-3. **Trang.** Sửa `ai-config.js`: `enabled: true`, `endpoint` là địa chỉ ở bước 1, `model` là tên hiển thị. Commit lên `main`, GitHub Pages cập nhật sau 1–2 phút.
+2. **Adapter.** OpenAI đã có sẵn (`ADAPTERS.openai`: chuyển tin nhắn, công cụ và lời gọi công cụ sang định dạng Chat Completions). Dùng nhà cung cấp khác thì sửa hàm `ADAPTERS.custom` có 3 chỗ đánh dấu `TODO`: đổi tin nhắn và công cụ sang định dạng của nhà cung cấp, gọi API với header xác thực đúng, đọc câu trả lời về dạng `{ text, tool_calls }`. Lời dặn hệ thống (phạm vi trả lời, văn phong báo cáo) nằm ở biến `SYSTEM` trong cùng tệp.
+3. **Trang.** `ai-config.js` đã điền sẵn `enabled: true`, `endpoint: 'https://dashboard-eight-tau.vercel.app/api/ai'`, `model: 'OpenAI'` (chỉ để hiển thị). Đặt biến xong bấm **Redeploy** trên Vercel.
 4. Thử: mở trang, hỏi trợ lý “Tỉnh nào tụt hạng?”; cuối câu trả lời có dòng “Nguồn: … · AI (tên mô hình)”. Vào **Báo cáo AI**, chọn Tuần, bấm **Tạo báo cáo**.
 
 Thử giao diện khi chưa có AI: đặt `enabled: true, provider: 'mock'` trong `ai-config.js` (AI giả lập ngay trong trình duyệt), hoặc để `AI_PROVIDER=mock` trên Vercel (giả lập ở máy chủ).
@@ -108,7 +108,7 @@ Chưa điền `may-chu-config.js` thì trang chạy như cũ (đọc tệp trong
    | `ADMIN_SESSION_HOURS` | Tùy chọn, số giờ giữ đăng nhập, mặc định 8 |
 
 4. **Triển khai lại** để nhận biến: **Deployments** → bản mới nhất → **⋯ → Redeploy**. Kiểm tra: mở `https://<tên-dự-án>.vercel.app/api/quan-tri`, thấy `"password":true,"blob":true,"uploadToken":true` là đủ.
-5. **Trang.** Sửa `may-chu-config.js`: `base: 'https://<tên-dự-án>.vercel.app'`, commit lên `main`. Sau 1–2 phút GitHub Pages cập nhật.
+5. **Trang.** `may-chu-config.js` đã điền sẵn `base: 'https://dashboard-eight-tau.vercel.app'`. Đổi tên miền thì sửa dòng này.
 6. **Thử.** Mở dashboard → **Quản trị** → nhập mật khẩu → đăng một thông báo thử, mở trang ở cửa sổ ẩn danh để thấy hộp nổi. Tab **Cập nhật dữ liệu** → **Đăng dữ liệu đang xem** để đưa bản hiện tại lên kho.
 
 Đổi mật khẩu: sửa `ADMIN_PASSWORD` rồi Redeploy; mọi phiên đăng nhập cũ hết hiệu lực.

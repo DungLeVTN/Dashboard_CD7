@@ -10,7 +10,7 @@
          chính tên miền đó, không cần điền.
    ===================================================================== */
 window.SERVER_CONFIG = {
-  base: '',                 // TODO: điền địa chỉ Vercel sau khi triển khai (xem README)
+  base: 'https://dashboard-eight-tau.vercel.app',   // dự án Vercel chạy thư mục api/
   pollMinutes: 5,           // bao lâu kiểm tra thông báo mới một lần khi trang đang mở
   timeoutMs: 8000           // thời gian chờ máy chủ trả lời trước khi dùng dữ liệu trong repo
 };
