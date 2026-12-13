@@ -6,7 +6,9 @@ Dashboard quản trị giám sát xử lý dịch vụ Fiber (XLDV-Fiber): tỷ 
 
 | Tệp | Nội dung |
 |---|---|
-| `index.html` | Dashboard (trang chính): nhập Excel, cộng dồn dữ liệu, trợ lý hỏi đáp offline, mục Hướng dẫn sử dụng |
+| `index.html` | Dashboard (trang chính): nhập Excel, cộng dồn dữ liệu, trợ lý tra cứu (AI hoặc offline), Báo cáo AI, mục Hướng dẫn sử dụng |
+| `ai-config.js` | Cấu hình AI phía trang: bật/tắt, địa chỉ máy chủ trung gian. **Không chứa khóa API** |
+| `api/ai.js` | Máy chủ trung gian AI (hàm serverless Vercel): giữ khóa API, chuyển yêu cầu sang nhà cung cấp AI |
 | `du-lieu/tong-hop.json.gz` | Dữ liệu chung, trang tự đọc khi mở (cập nhật hằng ngày) |
 | `dashboard_web.html` | Bản web rút gọn: https://dunglevtn.github.io/Dashboard_CD7/dashboard_web.html |
 | `Form_nhap_XLDV_Fiber.xlsx` | Form mẫu nhập liệu (có sheet Hướng dẫn, Danh mục tỉnh, Mã phân loại KH) |
@@ -22,6 +24,43 @@ Dữ liệu lớn nên lần đầu mở trang mất vài giây để tải và 
 ## Cảnh báo và nhận xét tự động
 
 Đầu trang có **Cảnh báo tự động** (tỉnh tụt hạng ≥ 5 bậc, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến) so với kỳ trước cùng độ dài. Mục Tổng quan có **Nhận xét tự động** về chỉ tiêu, xu hướng, xếp hạng, nguyên nhân chính, lỗi thiết bị đầu cuối. Trợ lý tra cứu trả lời thêm: cảnh báo, nhận xét, so sánh tỉnh, top tồn quá hạn, thời gian xử lý.
+
+## Tích hợp AI (trợ lý tra cứu và Báo cáo AI)
+
+Mặc định AI đang **tắt**: trợ lý trả lời bằng bộ tra cứu offline, mục **Báo cáo AI** tạo bản nháp tự động từ số liệu (vẫn tải Word/PDF được).
+
+Cách hoạt động:
+
+```
+Trang dashboard (GitHub Pages)  --số liệu tổng hợp-->  api/ai.js (Vercel, giữ khóa)  -->  Nhà cung cấp AI
+      ^  chạy công cụ số liệu tại trình duyệt  <--yêu cầu gọi công cụ / câu trả lời--
+```
+
+- Trang công khai nên **không được đặt khóa API trong `index.html` hay `ai-config.js`**. Khóa chỉ đặt ở biến môi trường của máy chủ trung gian.
+- AI chỉ nhận số liệu tổng hợp theo tỉnh/ngày/nguyên nhân/chủng loại. Không gửi mã phiếu, mã thuê bao, ghi chú, lý do tồn. Chức năng tra cứu từng phiếu không mở cho AI (danh sách công cụ được lọc ở cả trang và máy chủ).
+- Trợ lý tra cứu là một **AI agent**: AI chọn công cụ (`kpi_summary`, `province_ranking`, `daily_trend`, `top_causes`, `terminal_device_stats`, `assessment`, `alerts_and_notes`, `compare_provinces`, `dataset_info`), trang chạy công cụ trên dữ liệu đang nạp rồi gửi kết quả lại, tối đa 6 lượt mỗi câu hỏi. AI lỗi thì tự quay về trả lời offline.
+
+Các bước bật AI:
+
+1. **Máy chủ trung gian.** Repo đã nối Vercel, thư mục `api/` tự thành đường dẫn `https://<tên-dự-án>.vercel.app/api/ai`. Vào Vercel → Project → Settings → Environment Variables, thêm:
+
+   | Biến | Giá trị |
+   |---|---|
+   | `AI_PROVIDER` | `custom` (adapter điền ở bước 2); để `mock` nếu chỉ muốn thử |
+   | `AI_API_URL` | Địa chỉ API của nhà cung cấp AI |
+   | `AI_API_KEY` | Khóa API |
+   | `AI_MODEL` | Tên mô hình |
+   | `AI_ALLOWED_ORIGINS` | `https://dunglevtn.github.io` (thêm địa chỉ khác nếu cần, cách nhau dấu phẩy) |
+   | `AI_RATE_PER_MIN` | Số lượt gọi tối đa mỗi phút cho một IP (mặc định 20) |
+   | `AI_MAX_TOKENS` | Độ dài trả lời tối đa (mặc định 4000) |
+
+2. **Adapter.** Trong `api/ai.js`, hàm `ADAPTERS.custom` có 3 chỗ đánh dấu `TODO`: đổi tin nhắn và công cụ sang định dạng của nhà cung cấp, gọi API với header xác thực đúng, đọc câu trả lời về dạng `{ text, tool_calls }`. Lời dặn hệ thống (phạm vi trả lời, văn phong báo cáo) nằm ở biến `SYSTEM` trong cùng tệp.
+3. **Trang.** Sửa `ai-config.js`: `enabled: true`, `endpoint` là địa chỉ ở bước 1, `model` là tên hiển thị. Commit lên `main`, GitHub Pages cập nhật sau 1–2 phút.
+4. Thử: mở trang, hỏi trợ lý “Tỉnh nào tụt hạng?”; cuối câu trả lời có dòng “Nguồn: … · AI (tên mô hình)”. Vào **Báo cáo AI**, chọn Tuần, bấm **Tạo báo cáo**.
+
+Thử giao diện khi chưa có AI: đặt `enabled: true, provider: 'mock'` trong `ai-config.js` (AI giả lập ngay trong trình duyệt), hoặc để `AI_PROVIDER=mock` trên Vercel (giả lập ở máy chủ).
+
+Lưu ý chi phí: ai có link đều dùng được AI qua máy chủ trung gian, chi phí tính vào khóa của người cấu hình. `AI_ALLOWED_ORIGINS` và `AI_RATE_PER_MIN` hạn chế lạm dụng nhưng không chặn tuyệt đối; nên đặt hạn mức chi tiêu ở phía nhà cung cấp AI.
 
 ## Cập nhật hằng ngày
 

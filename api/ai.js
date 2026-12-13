@@ -1,0 +1,157 @@
+/* =====================================================================
+   MÁY CHỦ TRUNG GIAN AI CHO DASHBOARD XLDV-FIBER
+   ---------------------------------------------------------------------
+   Hàm serverless (Vercel: thư mục api/ tự thành đường dẫn /api/ai).
+   Giữ khóa API ở biến môi trường, nhận yêu cầu từ trang dashboard theo giao thức trung lập,
+   chuyển sang định dạng của nhà cung cấp AI qua một "adapter", rồi trả kết quả về.
+
+   Biến môi trường (Vercel > Project > Settings > Environment Variables):
+     AI_PROVIDER         tên adapter: 'mock' (giả lập, mặc định) hoặc 'custom' (điền ở dưới)
+     AI_API_URL          địa chỉ API của nhà cung cấp AI           (TODO)
+     AI_API_KEY          khóa API (KHÔNG đưa vào mã nguồn)          (TODO)
+     AI_MODEL            tên mô hình                                (TODO)
+     AI_ALLOWED_ORIGINS  các trang được gọi, cách nhau dấu phẩy,
+                         mặc định https://dunglevtn.github.io
+     AI_RATE_PER_MIN     số lượt gọi tối đa mỗi phút cho một IP, mặc định 20
+     AI_MAX_TOKENS       độ dài trả lời tối đa, mặc định 4000
+
+   Giao thức với trang (trung lập, không phụ thuộc hãng AI):
+     Nhận  { task: 'chat'|'report',
+             messages: [{ role: 'user'|'assistant'|'tool', content: string,
+                          tool_calls?: [{id,name,arguments}], tool_call_id?: string, name?: string }],
+             tools: [{ name, description, parameters (JSON Schema) }] }
+     Trả   { text: string, tool_calls: [{ id, name, arguments: object }] }
+     Lỗi   { error: string } kèm mã HTTP 4xx/5xx
+   ===================================================================== */
+'use strict';
+
+const CONFIG = {
+  provider: process.env.AI_PROVIDER || 'mock',
+  apiUrl: process.env.AI_API_URL || 'https://API-CUA-NHA-CUNG-CAP-AI/v1/TEN_DUONG_DAN',   // TODO
+  apiKey: process.env.AI_API_KEY || '',                                                   // TODO (chỉ đặt ở biến môi trường)
+  model: process.env.AI_MODEL || 'TEN_MO_HINH_AI',                                        // TODO
+  allowedOrigins: (process.env.AI_ALLOWED_ORIGINS || 'https://dunglevtn.github.io').split(',').map(s => s.trim()).filter(Boolean),
+  ratePerMin: +(process.env.AI_RATE_PER_MIN || 20),
+  maxTokens: +(process.env.AI_MAX_TOKENS || 4000),
+  maxBodyChars: 250000,
+  maxMessages: 40
+};
+
+/* Chỉ cho phép các công cụ số liệu tổng hợp (không có tra cứu phiếu/thuê bao). */
+const TOOL_WHITELIST = new Set(['dataset_info', 'kpi_summary', 'province_ranking', 'daily_trend', 'top_causes',
+  'terminal_device_stats', 'assessment', 'alerts_and_notes', 'compare_provinces']);
+
+/* Lời dặn hệ thống đặt ở máy chủ để trang công khai không biến thành "AI miễn phí" cho việc khác. Sửa tùy ý. */
+const SYSTEM = {
+  chat: 'Bạn là trợ lý phân tích của Trung tâm Điều hành Dịch vụ – Ban KTM (VNPT), giám sát xử lý dịch vụ (XLDV) Fiber. '
+    + 'Chỉ trả lời câu hỏi về số liệu XLDV Fiber trên dashboard: tỷ lệ xử lý đúng hạn, xếp hạng 34 tỉnh/thành, tiếp nhận, tồn, '
+    + 'thời gian xử lý, nguyên nhân sự cố, lỗi thiết bị đầu cuối, chủng loại, biến động bất thường. '
+    + 'Luôn gọi công cụ để lấy số liệu trước khi nêu số; không tự đặt số. Nêu rõ kỳ và phạm vi. '
+    + 'Trả lời tiếng Việt, ngắn gọn, dùng **đậm** cho số quan trọng và gạch đầu dòng khi liệt kê. '
+    + 'Câu hỏi ngoài phạm vi thì từ chối lịch sự.',
+  report: 'Bạn là chuyên viên phân tích viết báo cáo điều hành XLDV Fiber cho VNPT. Văn phong hành chính, súc tích, có nhận định và kiến nghị cụ thể. '
+    + 'Chỉ dùng số liệu được cung cấp, không tự đặt số; chỗ thiếu số liệu thì ghi rõ. Trả về Markdown tiếng Việt (tiêu đề #, ##, bảng |, gạch đầu dòng).'
+};
+
+/* ---------------------------------------------------------------------
+   ADAPTER: chuyển giao thức trung lập <-> API của nhà cung cấp AI.
+   Mỗi adapter nhận { system, messages, tools, maxTokens } và trả { text, tool_calls }.
+   --------------------------------------------------------------------- */
+const ADAPTERS = {
+  /* Giả lập: không gọi AI thật, dùng để thử triển khai và giao diện. */
+  async mock({ messages, tools }) {
+    const last = messages[messages.length - 1] || {};
+    if (last.role === 'user' && tools.length) {
+      return { text: '', tool_calls: [{ id: 'mock_1', name: tools.some(t => t.name === 'kpi_summary') ? 'kpi_summary' : tools[0].name, arguments: {} }] };
+    }
+    if (last.role === 'tool') return { text: '**[Máy chủ AI giả lập]** Đã nhận kết quả công cụ `' + last.name + '` (' + String(last.content).length + ' ký tự). Hãy cấu hình AI_PROVIDER để có câu trả lời thật.', tool_calls: [] };
+    return { text: '# Báo cáo (máy chủ AI giả lập)\n\nMáy chủ đã nhận ' + String(last.content || '').length + ' ký tự số liệu. Cấu hình AI_PROVIDER, AI_API_URL, AI_API_KEY, AI_MODEL để AI viết báo cáo thật.', tool_calls: [] };
+  },
+
+  /* TODO: adapter cho AI chị cung cấp. Điền 3 bước đánh dấu bên dưới theo tài liệu API của nhà cung cấp. */
+  async custom({ system, messages, tools, maxTokens }) {
+    if (!CONFIG.apiKey) throw httpError(500, 'Chưa đặt AI_API_KEY trên máy chủ');
+
+    // Bước 1 (TODO): đổi messages/tools trung lập sang định dạng của nhà cung cấp.
+    //  - messages role 'tool' là kết quả công cụ (tool_call_id, name, content là chuỗi JSON)
+    //  - messages role 'assistant' có thể kèm tool_calls [{id, name, arguments}]
+    const body = {
+      model: CONFIG.model,
+      max_tokens: maxTokens,
+      system: system,                 // TODO: đổi tên/trường theo nhà cung cấp
+      messages: messages,             // TODO: chuyển định dạng
+      tools: tools                    // TODO: chuyển định dạng công cụ (name, description, schema)
+    };
+
+    // Bước 2 (TODO): gọi API. Sửa tên header xác thực theo nhà cung cấp.
+    const r = await fetch(CONFIG.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CONFIG.apiKey },
+      body: JSON.stringify(body)
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw httpError(502, 'Nhà cung cấp AI trả lỗi ' + r.status + (j && j.error ? ': ' + (j.error.message || j.error) : ''));
+
+    // Bước 3 (TODO): đọc câu trả lời về dạng { text, tool_calls: [{id, name, arguments}] }.
+    return {
+      text: j.text || '',             // TODO: lấy phần văn bản trả lời
+      tool_calls: j.tool_calls || []  // TODO: lấy các yêu cầu gọi công cụ (arguments là object)
+    };
+  }
+};
+
+/* ---------------------- Phần chung: kiểm tra, giới hạn, CORS ---------------------- */
+function httpError(status, msg) { const e = new Error(msg); e.status = status; return e; }
+const HITS = new Map();
+function rateLimited(ip) {
+  const now = Date.now(), arr = (HITS.get(ip) || []).filter(t => now - t < 60000);
+  arr.push(now); HITS.set(ip, arr);
+  return arr.length > CONFIG.ratePerMin;
+}
+function originOk(origin) {
+  if (!origin) return false;
+  return CONFIG.allowedOrigins.includes('*') || CONFIG.allowedOrigins.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+}
+function validate(b) {
+  if (!b || typeof b !== 'object') throw httpError(400, 'Yêu cầu không hợp lệ');
+  if (!SYSTEM[b.task]) throw httpError(400, 'task phải là chat hoặc report');
+  if (!Array.isArray(b.messages) || !b.messages.length || b.messages.length > CONFIG.maxMessages) throw httpError(400, 'messages không hợp lệ');
+  if (JSON.stringify(b).length > CONFIG.maxBodyChars) throw httpError(413, 'Yêu cầu quá lớn');
+  const messages = b.messages.map(m => {
+    if (!['user', 'assistant', 'tool'].includes(m.role)) throw httpError(400, 'role không hợp lệ');
+    const o = { role: m.role, content: String(m.content == null ? '' : m.content) };
+    if (m.role === 'assistant' && Array.isArray(m.tool_calls)) o.tool_calls = m.tool_calls.filter(c => TOOL_WHITELIST.has(c.name)).map(c => ({ id: String(c.id), name: c.name, arguments: c.arguments || {} }));
+    if (m.role === 'tool') { o.tool_call_id = String(m.tool_call_id || ''); o.name = String(m.name || ''); }
+    return o;
+  });
+  const tools = (Array.isArray(b.tools) ? b.tools : []).filter(t => t && TOOL_WHITELIST.has(t.name))
+    .map(t => ({ name: t.name, description: String(t.description || '').slice(0, 1000), parameters: t.parameters || { type: 'object', properties: {} } }));
+  return { task: b.task, messages, tools: b.task === 'chat' ? tools : [] };
+}
+
+module.exports = async function handler(req, res) {
+  const origin = req.headers.origin || '';
+  if (originOk(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
+  const send = (status, obj) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(obj)); };
+  try {
+    if (req.method !== 'POST') throw httpError(405, 'Chỉ nhận POST');
+    if (!originOk(origin)) throw httpError(403, 'Trang gọi không nằm trong AI_ALLOWED_ORIGINS');
+    const ip = String(req.headers['x-forwarded-for'] || req.socket && req.socket.remoteAddress || '').split(',')[0].trim();
+    if (rateLimited(ip)) throw httpError(429, 'Quá số lượt gọi AI cho phép, thử lại sau 1 phút');
+    let body = req.body;
+    if (typeof body === 'string') body = JSON.parse(body);
+    const q = validate(body);
+    const adapter = ADAPTERS[CONFIG.provider];
+    if (!adapter) throw httpError(500, 'AI_PROVIDER không có adapter: ' + CONFIG.provider);
+    const out = await adapter({ system: SYSTEM[q.task], messages: q.messages, tools: q.tools, maxTokens: CONFIG.maxTokens });
+    send(200, { text: String(out.text || ''), tool_calls: (out.tool_calls || []).filter(c => TOOL_WHITELIST.has(c.name)) });
+  } catch (e) {
+    send(e.status || 500, { error: e.status ? e.message : 'Lỗi máy chủ AI' });
+    if (!e.status) console.error(e);
+  }
+};
+module.exports.CONFIG = CONFIG;
+module.exports.ADAPTERS = ADAPTERS;
