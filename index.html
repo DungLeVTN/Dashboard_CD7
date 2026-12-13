@@ -507,7 +507,7 @@ mv('thiet-bi', $('tbPanel'));
 if (types){ var tp = document.createElement('section'); tp.className = 'panel xpanel'; tp.appendChild(types); V['chung-loai'].appendChild(tp); }
 mv('chi-tiet', $('detail'));
 mv('kiem-tra', $('invBox')); mv('kiem-tra', $('rulesBox')); mv('kiem-tra', $('testBox'));
-(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất Excel tổng</b>. Trình duyệt tải về tệp <code>XLDV_Fiber_TONG_HOP_ddmmyyyy.xlsx</code>.</li><li>Đổi tên tệp thành <code>tong-hop.xlsx</code>.</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.xlsx</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.xlsx</code> trên web. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>3. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp <code>du-lieu/tong-hop.xlsx</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.xlsx</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì mở web (đã có tệp chung) hoặc Nhập Excel tệp tổng gần nhất để tiếp tục cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
+(function(){ var g = document.createElement('section'); g.className = 'panel guide'; g.innerHTML = '<h3>1. Các mục trên dashboard</h3><table><tr><td><b>Tổng quan</b></td><td>Tỷ lệ hoàn thành đúng hạn, tiếp nhận, hoàn thành, tồn cuối kỳ, tồn quá hạn, thời gian xử lý trung bình và đánh giá sơ bộ (biến động bất thường, nguyên nhân tập trung).</td></tr><tr><td><b>Tỷ lệ XLDV đúng hạn</b></td><td>Xếp hạng 34 tỉnh/thành từ 1 đến 34 và diễn biến tỷ lệ theo ngày.</td></tr><tr><td><b>Tiếp nhận &amp; thời gian xử lý</b></td><td>Số phiếu tiếp nhận, thời gian xử lý trung bình theo tỉnh và theo ngày.</td></tr><tr><td><b>Nguyên nhân sự cố</b></td><td>15 nguyên nhân nhiều nhất.</td></tr><tr><td><b>Lỗi thiết bị đầu cuối / Chủng loại thiết bị</b></td><td>Lỗi ONT, STB, router… theo nguyên nhân, tỉnh, ngày và chủng loại.</td></tr><tr><td><b>Chi tiết phiếu</b></td><td>Bảng từng phiếu, lọc và xuất CSV.</td></tr><tr><td><b>Kiểm tra dữ liệu</b></td><td>Kiểm tra tệp đầu vào, quy ước tính chỉ tiêu và bộ kiểm thử.</td></tr></table><p>Dùng thanh lọc phía trên (Ngày dữ liệu, Từ ngày, Đến ngày, Mã tỉnh, Dịch vụ, Nhóm khách hàng) để xem theo kỳ, theo tỉnh. Bấm <b>Xem phiếu</b> ở các đánh giá để mở danh sách phiếu liên quan. Nút <b>Trợ lý tra cứu</b> góc dưới bên phải trả lời câu hỏi tiếng Việt, ví dụ: “tỷ lệ đúng hạn Hà Nội tuần này”, “tỉnh nào đứng cuối”.</p><h3>2. Cập nhật dữ liệu hằng ngày (người quản trị)</h3><ol><li>Chuẩn bị báo cáo XLDV chi tiết trong ngày đúng cột như form mẫu (bấm <b>Tải form mẫu</b> để lấy).</li><li>Mở dashboard trên web, bấm <b>Nhập Excel</b> và chọn tệp. Số liệu được cộng dồn vào file tổng: phiếu mới được thêm, phiếu trùng ID được cập nhật.</li><li>Kiểm tra số liệu, rồi bấm <b>Xuất dữ liệu web</b>. Trình duyệt tải về tệp <code>tong-hop.json.gz</code> (đã nén, chứa toàn bộ file tổng).</li><li>Vào repo GitHub Dashboard_CD7, mở thư mục <code>du-lieu</code>, bấm <b>Add file → Upload files</b>, kéo thả <code>tong-hop.json.gz</code> và bấm <b>Commit changes</b> (ghi đè tệp cũ).</li><li>Sau 1–2 phút, ai mở link dashboard cũng thấy số liệu mới (tải lại trang bằng Ctrl+F5 nếu chưa thấy).</li></ol><p>Khi mở trang, dashboard tự đọc <code>du-lieu/tong-hop.json.gz</code> trên web (dữ liệu lớn nên lần đầu có thể mất 10–30 giây; nên dùng máy tính với Chrome hoặc Edge). Nên bấm thêm <b>Xuất Excel tổng</b> định kỳ để sao lưu dạng Excel. Nếu máy đang dùng có dữ liệu cộng dồn mới hơn (vừa Nhập Excel), dashboard dùng bản trong máy.</p><h3>3. Lưu ý</h3><div class="note">Trang web và repo đang công khai: ai có link đều xem được, kể cả tệp trong thư mục <code>du-lieu</code>. Trước khi tải lên, nên xóa hoặc thay giá trị các cột <b>Mã thuê bao</b>, <b>Lý do tồn</b>, <b>Ghi chú</b>. Mọi tệp đã tải lên đều còn trong lịch sử repo.</div><ul><li>Dữ liệu nhập bằng nút Nhập Excel chỉ lưu trong trình duyệt của máy đó; người khác chỉ thấy số liệu mới sau khi tải <code>tong-hop.json.gz</code> lên repo.</li><li>Nên giữ lại các tệp Xuất Excel tổng để sao lưu. Dùng máy khác hoặc xóa dữ liệu trình duyệt thì chỉ cần mở link web: trang tự nạp dữ liệu chung, Nhập Excel tiếp để cộng dồn.</li><li>Đánh giá sơ bộ được tính tự động theo quy tắc, cần cán bộ xác minh trước khi báo cáo.</li></ul>'; V['huong-dan'].appendChild(g); })();
 if (charts && !charts.children.length) charts.remove();
 main.insertBefore(banners, main.firstChild); var ft = main.querySelector('.foot'); if (ft) main.appendChild(ft);
 var cur = null;
@@ -2737,13 +2737,28 @@ function exportViewer(){
   }, function(e){ msg.textContent = 'Không tạo được tệp: ' + (e && e.message || e); });
 }
 window.__buildViewerHtml = buildViewerHtml;
+/* Xuất dữ liệu chung cho web: du-lieu/tong-hop.json.gz (nhỏ, nạp nhanh hơn Excel) */
+function exportWebData(){
+  var msg = $('tplMsg');
+  if (!STATE.total){ msg.textContent = 'Chưa có file tổng: hãy Nhập Excel trước.'; return; }
+  if (typeof CompressionStream === 'undefined'){ msg.textContent = 'Trình duyệt này không hỗ trợ nén, hãy dùng Chrome hoặc Edge bản mới.'; return; }
+  msg.textContent = 'Đang tạo tệp dữ liệu web…';
+  setTimeout(function(){
+    var pl = M.dsFromTable(STATE.total).pl;
+    new Response(new Blob([JSON.stringify(pl)]).stream().pipeThrough(new CompressionStream('gzip'))).blob().then(function(bl){
+      var url = URL.createObjectURL(bl), a = document.createElement('a'); a.href = url; a.download = 'tong-hop.json.gz'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 2000);
+      msg.textContent = 'Đã xuất tong-hop.json.gz (' + (bl.size / 1048576).toFixed(1) + ' MB). Tải tệp này lên thư mục du-lieu của repo để cập nhật trang web.';
+    }, function(e){ msg.textContent = 'Không tạo được tệp: ' + (e && e.message || e); });
+  }, 30);
+}
 
 /* Giao diện */
 (function ui(){
+  var eb = $('btnExport'); if (eb && !VIEWER){ var w = document.createElement('button'); w.className = 'btn primary'; w.id = 'btnWebData'; w.type = 'button'; w.style.marginLeft = '6px'; w.textContent = 'Xuất dữ liệu web'; w.title = 'Tạo tệp tong-hop.json.gz chứa toàn bộ file tổng, để tải lên thư mục du-lieu của repo'; eb.parentNode.insertBefore(w, eb.nextSibling); w.onclick = exportWebData; }
   var b = null; if (b){ var x = document.createElement('button'); x.className = 'btn primary'; x.id = 'btnViewer'; x.type = 'button'; x.style.marginLeft = '6px'; x.textContent = 'Xuất HTML cho người xem'; x.title = 'Tạo một tệp HTML có sẵn toàn bộ dữ liệu tổng: ai mở cũng xem được, không cần mạng, không cần đăng nhập'; b.parentNode.insertBefore(x, b.nextSibling); x.onclick = exportViewer; if (VIEWER) x.style.display = 'none'; }
   if (VIEWER){ ['btnImport', 'btnTpl', 'btnRebuild'].forEach(function(id){ var e = $(id); if (e) e.style.display = 'none'; }); }
   var rb = $('btnRebuild'); if (rb) rb.hidden = true;
-  var ft = document.querySelector('.foot'); if (ft) ft.textContent = VIEWER ? 'Bản xem chỉ đọc, dữ liệu nhúng sẵn trong tệp. Muốn số liệu mới, mở bản mới nhất người quản trị gửi.' : 'Bản quản trị: mỗi lần Nhập Excel, số liệu được cộng dồn vào file tổng và lưu trong trình duyệt này. Muốn mọi người cùng thấy số liệu mới: Xuất Excel tổng rồi tải lên repo vào du-lieu/tong-hop.xlsx (xem mục Hướng dẫn sử dụng).';
+  var ft = document.querySelector('.foot'); if (ft) ft.textContent = VIEWER ? 'Bản xem chỉ đọc, dữ liệu nhúng sẵn trong tệp. Muốn số liệu mới, mở bản mới nhất người quản trị gửi.' : 'Bản quản trị: mỗi lần Nhập Excel, số liệu được cộng dồn vào file tổng và lưu trong trình duyệt này. Muốn mọi người cùng thấy số liệu mới: bấm Xuất dữ liệu web rồi tải tong-hop.json.gz lên thư mục du-lieu của repo (xem mục Hướng dẫn sử dụng).';
 })();
 
 /* Khởi động: chọn bản mới hơn giữa dữ liệu nhúng và dữ liệu đã lưu trong trình duyệt */
@@ -2760,6 +2775,12 @@ var ready = EMB && EMB.gz ? M.unText(EMB.gz).then(function(pl){ EMB.pl = pl; }, 
 /* Dữ liệu chung trên web: du-lieu/tong-hop.xlsx cùng thư mục với trang (chỉ khi mở qua http/https) */
 function siteData(){
   if (VIEWER || !/^https?:$/.test(location.protocol) || typeof readWorkbook !== 'function') return Promise.resolve(null);
+  line('', 'Đang tải dữ liệu chung trên web… (dữ liệu lớn, có thể mất 10–30 giây)');
+  return fetch('du-lieu/tong-hop.json.gz', { cache: 'no-cache' }).then(function(r){
+    if (!r.ok || typeof DecompressionStream === 'undefined') return null;
+    var lm = Date.parse(r.headers.get('Last-Modified') || '') || Date.now();
+    return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text().then(function(t){ return { pl: JSON.parse(t), updatedAt: lm }; });
+  }).catch(function(){ return null; }).then(function(j){ if (j) return j;
   return fetch('du-lieu/tong-hop.xlsx', { cache: 'no-cache' }).then(function(r){
     if (!r.ok) return null;
     var lm = Date.parse(r.headers.get('Last-Modified') || '') || Date.now();
@@ -2768,9 +2789,10 @@ function siteData(){
       if (ds.errors && ds.errors.length) throw new Error(ds.errors.join('; '));
       return { ds: ds, updatedAt: lm };
     });
-  }).catch(function(e){ line('warn', 'Không đọc được dữ liệu chung du-lieu/tong-hop.xlsx: ' + esc(e && e.message || e)); return null; });
+  }); }).catch(function(e){ line('warn', 'Không đọc được dữ liệu chung trong thư mục du-lieu: ' + esc(e && e.message || e)); return null; });
 }
 function showSite(sd){
+  if (sd.pl){ show(sd.pl, { updatedAt: sd.updatedAt }, 'dữ liệu chung trên web'); return; }
   var ds = sd.ds, t = M.tableFromDs(ds);
   t.files = [{ id: 'site', name: 'du-lieu/tong-hop.xlsx', dataDate: A().ST.dataDate || 0, uploadedAt: sd.updatedAt }];
   STATE.total = t; STATE.meta = { updatedAt: sd.updatedAt };
