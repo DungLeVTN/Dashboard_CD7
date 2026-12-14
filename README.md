@@ -70,9 +70,16 @@ Nguồn: file `BaoCaoChiTietOnu` từng tỉnh (Tỉnh/TP, Tên thuê bao, Loạ
 
 Menu gồm 8 nhóm: Tổng quan · Cảnh báo · Tỷ lệ & xếp hạng (theo kỳ, theo tháng) · Tiếp nhận & nguyên nhân · Thiết bị đầu cuối (lỗi thiết bị, chủng loại) · Chi tiết phiếu · Báo cáo AI · Dữ liệu & hướng dẫn (kiểm tra dữ liệu, hướng dẫn). Nhóm có nhiều mục con hiện thanh chọn mục con ở đầu trang; địa chỉ `#ten-muc` cũ vẫn mở đúng mục.
 
+
+Giao diện dạng dashboard, ít chữ:
+
+- **Tổng quan**: thẻ chỉ tiêu, bên dưới 2 tab **Nhận xét tự động** (4 dòng ngắn) và **Đánh giá sơ bộ**. Ô Ngày dữ liệu được ẩn, tự lấy theo dữ liệu.
+- **Xuất file** ở góc phải mỗi mục: Excel tổng hợp (chỉ tiêu, số liệu biểu đồ, bảng đang hiện), Excel chi tiết phiếu (phiếu tiếp nhận/hoàn thành/tồn của kỳ; mục Cảnh báo: phiếu sắp đến hạn và báo hỏng lặp), Word tổng hợp (.docx kèm ảnh biểu đồ).
+- **Tải form mẫu, Xuất Excel tổng, Xuất dữ liệu web** chuyển vào khung **Công cụ dữ liệu** ở mục Dữ liệu & hướng dẫn.
+- **Tỷ lệ & xếp hạng**: cột So với mục tiêu chỉ ghi Đạt / Không đạt. Biểu đồ theo ngày (tỷ lệ, tiếp nhận, thời gian xử lý) mặc định 1 đường toàn phạm vi; chọn thêm tối đa 6 tỉnh để so sánh thay cho 34 đường. Biểu đồ nguyên nhân theo tỉnh khi chọn đúng 1 tỉnh.
 ## Cảnh báo (biểu đồ): sắp đến hạn và báo hỏng lặp
 
-Menu **Cảnh báo** mở ra là 4 thẻ chỉ tiêu chính (tỷ lệ đúng hạn ngày gần nhất, phiếu còn ≤ 1 giờ đến hạn, phiếu tồn đã quá hạn, tỷ lệ báo hỏng lặp) và 2 biểu đồ đường 14 ngày (tỷ lệ đúng hạn so với mục tiêu, tỷ lệ báo hỏng lặp), tiếp theo là danh sách **Cảnh báo cần chú ý**. Khối cảnh báo không còn hiện cố định ở các mục khác. Ngày chưa trọn (dữ liệu mới đến vài giờ đầu ngày) không được dùng làm kỳ mặc định và không đem ra so sánh, tránh báo sai tỷ lệ 0% hay tụt hạng. Phần **Biểu đồ chi tiết theo tỉnh** (bấm để mở): phiếu sắp đến hạn theo tỉnh (chia ≤ 15, 15–30, 30–60 phút), phiếu tồn so với hạn xử lý, tỷ lệ báo hỏng lặp theo tỉnh và theo ngày, 15 tỉnh có tỷ lệ đúng hạn thấp nhất so với đường mục tiêu, tỉnh tụt hạng, tồn quá hạn kỳ trước so với kỳ này. Bấm cột tỉnh để mở danh sách phiếu bên dưới.
+Menu **Cảnh báo** mở ra là 3 thẻ chỉ tiêu và 3 biểu đồ đường: phiếu còn ≤ 1 giờ đến hạn (đếm theo giờ trong 48 giờ đến thời điểm dữ liệu), tỷ lệ XLDV đúng hạn (14 ngày, so với mục tiêu), phiếu tồn cuối ngày (tổng tồn và tồn quá hạn, 14 ngày), tiếp theo là danh sách **Cảnh báo cần chú ý**. Khối cảnh báo không còn hiện cố định ở các mục khác. Ngày chưa trọn (dữ liệu mới đến vài giờ đầu ngày) không được dùng làm kỳ mặc định và không đem ra so sánh, tránh báo sai tỷ lệ 0% hay tụt hạng. Phần **Biểu đồ chi tiết theo tỉnh** (bấm để mở): phiếu sắp đến hạn theo tỉnh (chia ≤ 15, 15–30, 30–60 phút), phiếu tồn so với hạn xử lý, tỷ lệ báo hỏng lặp theo tỉnh và theo ngày, 15 tỉnh có tỷ lệ đúng hạn thấp nhất so với đường mục tiêu, tỉnh tụt hạng, tồn quá hạn kỳ trước so với kỳ này. Bấm cột tỉnh để mở danh sách phiếu bên dưới.
 
 - **Phiếu sắp đến hạn xử lý**: phiếu chưa hoàn thành, chưa quá hạn, còn ≤ 1 giờ (chọn được 30 phút, 1 giờ, 2 giờ) đến hạn, tính tại **thời điểm dữ liệu mới nhất** (giờ của bản trích xuất OneBSS, không phải giờ máy người xem). Hạn xử lý theo cùng quy tắc SLA: có hẹn = Hẹn sửa đến + 2 giờ; không hẹn = Ngày báo hỏng + ngưỡng nhóm KH (CA 6, CB 12, DA 4, DB 5, DC 6 giờ). Danh sách có hạn xử lý, số phút còn lại; không phụ thuộc khoảng ngày đang chọn, có theo bộ lọc tỉnh/dịch vụ/nhóm KH.
 - **Báo hỏng lặp trong 7 ngày**: phiếu có Ngày báo hỏng trong kỳ đang chọn, mà cùng thuê bao (cùng tỉnh) đã có phiếu khác **hoàn thành** trong vòng 7 ngày (168 giờ) trước đó. Danh sách ghép từng phiếu lặp với phiếu trước (ID, ngày báo hỏng, ngày hoàn thành, cách nhau bao nhiêu giờ, nguyên nhân hai lần), số phiếu và tỷ lệ lặp theo tỉnh.
@@ -183,7 +190,7 @@ Lưu ý:
 3. Vào thư mục [`du-lieu`](du-lieu) của repo → **Add file → Upload files** → kéo thả `tong-hop.json.gz` → **Commit changes** (ghi đè tệp cũ).
 4. Sau 1–2 phút, ai mở link cũng thấy số liệu mới (Ctrl+F5 nếu chưa thấy).
 
-Nên bấm **Xuất Excel tổng** định kỳ để sao lưu dạng Excel. Hướng dẫn chi tiết có ở mục **Hướng dẫn sử dụng** trong menu bên trái.
+Nên bấm **Xuất Excel tổng** (mục Dữ liệu & hướng dẫn → Công cụ dữ liệu) định kỳ để sao lưu dạng Excel. Hướng dẫn chi tiết có ở mục **Hướng dẫn sử dụng** trong menu bên trái.
 
 ## Bản dữ liệu được dùng khi mở trang
 
