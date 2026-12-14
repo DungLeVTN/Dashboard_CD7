@@ -500,11 +500,13 @@ var ico = {
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   check:'<path d="M9 12l2 2 4-4"/><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>',
   guide:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   ai:'<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>'
 };
 var VIEWS = [
   ['tong-quan','Tổng quan','home','Chỉ tiêu chính và đánh giá sơ bộ, biến động bất thường'],
   ['ty-le-dung-han','Tỷ lệ XLDV đúng hạn','rate','Xếp hạng 34 tỉnh/thành và diễn biến tỷ lệ theo ngày'],
+  ['canh-bao-phieu','Cảnh báo phiếu','bell','Phiếu sắp đến hạn xử lý trong 1 giờ và phiếu báo hỏng lặp lại trong 7 ngày sau khi hoàn thành, kèm danh sách chi tiết'],
   ['xep-hang-thang','Xếp hạng tỉnh theo tháng','month','Xếp hạng 34 tỉnh/thành theo từng tháng về tỷ lệ xử lý sự cố đạt (đúng hạn), so với mục tiêu'],
   ['tiep-nhan','Tiếp nhận & thời gian xử lý','recv','Số phiếu tiếp nhận và thời gian xử lý trung bình theo tỉnh, theo ngày'],
   ['nguyen-nhan','Nguyên nhân sự cố','cause','15 nguyên nhân nhiều nhất trên tập phiếu tiếp nhận'],
@@ -2068,7 +2070,7 @@ function currentSet(){
         : { list: ic.set, label: ic.title + ' – phiếu sự cố', crit: 'Phiếu báo hỏng trong các đợt tăng vọt hoặc có từ khóa sự cố trong ngày ' + XL.fmtDate(ic.day), slug: 'SuCo', prov: ic.prov, day: ic.day };
     case 'custom':
       var cset = {}; (VIEW.customIds || []).forEach(function(x){ cset[x] = 1; });
-      return { list: RES.pool.filter(function(p){ return cset[p.id]; }), label: VIEW.customLabel || 'Tập phiếu đã chọn', crit: VIEW.customCrit || '', slug: VIEW.customSlug || 'TapChon' };
+      return { list: (VIEW.customAll && DS ? DS.profiles : RES.pool).filter(function(p){ return cset[p.id]; }), label: VIEW.customLabel || 'Tập phiếu đã chọn', crit: VIEW.customCrit || '', slug: VIEW.customSlug || 'TapChon' };
     case 'finding':
       var fd = ASSESS ? ASSESS.s1.concat(ASSESS.s2).filter(function(f){ return f.text === VIEW.fText; })[0] : null, fs = {};
       if (!fd) return { list: [], label: 'Phát hiện đánh giá sơ bộ', crit: 'Phát hiện không còn sau khi đổi bộ lọc/mục tiêu' };
@@ -2288,7 +2290,7 @@ try {
 }
 window.__APP = { get ST(){ return ST; }, get RES(){ return RES; }, get DS(){ return DS; }, get ASSESS(){ return typeof ASSESS === 'undefined' ? null : ASSESS; }, setDate: setDate, importFile: importFile, setDataset: setDataset, recompute: recompute, banner: banner, curTarget: curTarget, periodText: periodText,
   setProv: function(p){ ST.prov = p; $('fProv').value = p; VIEW.page = 0; recompute(); },
-  showSet: function(ids, label, crit, slug){ VIEW.key = 'custom'; VIEW.customIds = ids; VIEW.customLabel = label; VIEW.customCrit = crit; VIEW.customSlug = slug; VIEW.page = 0; VIEW.tab = 'detail'; document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active', x.dataset.tab === 'detail'); }); renderView(); (window.__goView && window.__goView('chi-tiet')), $('detail').scrollIntoView({ behavior: 'smooth' }); } };
+  showSet: function(ids, label, crit, slug, all){ VIEW.key = 'custom'; VIEW.customAll = !!all; VIEW.customIds = ids; VIEW.customLabel = label; VIEW.customCrit = crit; VIEW.customSlug = slug; VIEW.page = 0; VIEW.tab = 'detail'; document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active', x.dataset.tab === 'detail'); }); renderView(); (window.__goView && window.__goView('chi-tiet')), $('detail').scrollIntoView({ behavior: 'smooth' }); } };
 if (window.__onAppReady) try { window.__onAppReady(); } catch(e){}
 })();
 </script>
@@ -3045,6 +3047,8 @@ function alerts(c){
     if (spikes.length || allSpike) out.push({ lv: 'hi', kind: 'over', title: 'Tồn quá hạn tăng đột biến' + (allSpike ? ': toàn phạm vi ' + nf0.format(tw) + ' → ' + nf0.format(tn) + ' phiếu (+' + nf0.format(Math.round(100 * (tn - tw) / tw)) + '%)' : ' tại ' + spikes.length + ' tỉnh'),
       items: spikes.slice(0, 6).map(function(x){ return pn(x.prov) + ': ' + nf0.format(x.was) + ' → ' + nf0.format(x.now) + ' phiếu'; }), more: spikes.length - 6, provs: spikes.map(function(x){ return x.prov; }) });
   }
+  /* 4–5. Phiếu sắp đến hạn trong 1 giờ, báo hỏng lặp trong 7 ngày (mô-đun Cảnh báo phiếu) */
+  if (window.__CBP) try { window.__CBP.alertItems(c).forEach(function(a){ out.push(a); }); } catch(e){ console.error(e); }
   return out;
 }
 function delta(a, b, unit, digits){ if (a == null || b == null) return ''; var d = a - b, f = digits === 0 ? nf0 : nf2; return ' (' + (d >= 0 ? '+' : '−') + f.format(Math.abs(d)) + unit + ' so với kỳ trước)'; }
@@ -3092,7 +3096,7 @@ function render(){
   var al = alerts(c), ns = notes(c);
   bar.hidden = false;
   bar.innerHTML = '<div class="ab-h"><b>Cảnh báo tự động</b><span>kỳ ' + esc(c ? c.kyCur : '—') + (c && c.prev ? ' so với kỳ trước ' + esc(c.kyPrev) : ' (chưa có kỳ trước để so sánh)') + '</span></div>' +
-    (al.length ? al.map(function(a){ return '<div class="ab-i ' + a.lv + '"><div class="ab-t">' + esc(a.title) + '</div>' + (a.items.length ? '<ul>' + a.items.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + (a.more > 0 ? '<li>… và ' + a.more + ' tỉnh khác</li>' : '') + '</ul>' : '') + '</div>'; }).join('')
+    (al.length ? al.map(function(a){ return '<div class="ab-i ' + a.lv + '"><div class="ab-t">' + esc(a.title) + (a.act ? ' <a href="#canh-bao-phieu" class="ab-act" data-cbp="' + esc(a.act) + '">Xem danh sách chi tiết</a>' : '') + '</div>' + (a.items.length ? '<ul>' + a.items.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + (a.more > 0 ? '<li>… và ' + a.more + ' tỉnh khác</li>' : '') + '</ul>' : '') + '</div>'; }).join('')
       : '<div class="ab-i ok"><div class="ab-t">Không có cảnh báo: không tỉnh nào tụt ≥ ' + CFG.rankDrop + ' bậc, tồn quá hạn không tăng đột biến' + (c && c.curSel && c.curSel.rate != null && c.curSel.rate > c.target ? ', tỷ lệ đúng hạn đạt mục tiêu' : '') + '.</div></div>');
   box.innerHTML = '<h3>Nhận xét tự động</h3>' + (ns.length ? '<ul>' + ns.map(function(x){ return '<li>' + fmtB(x) + '</li>'; }).join('') + '</ul>' : '<p class="note-s">Chưa có số liệu trong kỳ đang chọn.</p>') +
     '<p class="note-s">Sinh tự động theo quy tắc từ dữ liệu đang nạp, cần cán bộ xác minh trước khi báo cáo. Kỳ trước = cùng số ngày, liền trước kỳ đang chọn.</p>';
@@ -3108,7 +3112,7 @@ function mount(){
   if (kp && kp.parentNode) kp.parentNode.insertBefore(box, kp.nextSibling);
   var st = document.createElement('style');
   st.textContent = '.alertbar{padding:12px 16px;margin-bottom:14px}.alertbar .ab-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.alertbar .ab-h b{color:var(--late);font-size:15px}.alertbar .ab-h span{color:var(--muted);font-size:13px}'
-    + '.ab-i{border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:4px;padding:7px 12px;margin:6px 0}.ab-i.hi{border-color:var(--late);background:var(--late-bg)}.ab-i.ok{border-color:var(--ok);background:var(--ok-bg)}.ab-t{font-weight:600}.ab-i ul{margin:4px 0 0;padding-left:20px;font-size:13.5px}.ab-i li{margin:2px 0}'
+    + '.ab-i{border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:4px;padding:7px 12px;margin:6px 0}.ab-i.hi{border-color:var(--late);background:var(--late-bg)}.ab-i.ok{border-color:var(--ok);background:var(--ok-bg)}.ab-t{font-weight:600}.ab-act{font-weight:500;font-size:13px;margin-left:8px;white-space:nowrap}.ab-i ul{margin:4px 0 0;padding-left:20px;font-size:13.5px}.ab-i li{margin:2px 0}'
     + '.autonote{padding:14px 18px;margin:14px 0}.autonote h3{margin:0 0 6px;font-size:16px;color:var(--vnpt-deep)}.autonote ul{margin:0;padding-left:20px;line-height:1.55}.autonote li{margin:3px 0}@media (prefers-color-scheme: dark){.autonote h3{color:var(--vnpt-ink)}}';
   document.head.appendChild(st);
 }
@@ -3135,6 +3139,170 @@ function compare(codes){
     return '• **' + pn(k) + '**: tỷ lệ đúng hạn ' + pc(r.rate) + ' (' + nf0.format(r.ok) + '/' + nf0.format(r.denom) + ')' + (r.rank ? ', hạng ' + r.rank + (p && p.rank ? ' (kỳ trước ' + p.rank + ')' : '') : '') + ', tiếp nhận ' + nf0.format(r.recv) + ', tồn quá hạn ' + nf0.format(r.over) + ', TG TB ' + (r.avg == null ? '—' : nf2.format(r.avg) + ' giờ'); }).join('\n');
 }
 window.__INSIGHT = { text: text, topBy: topBy, compare: compare, refresh: render };
+})();
+</script>
+<script>
+/* ===== Cảnh báo phiếu: sắp đến hạn xử lý (≤ 1 giờ) và báo hỏng lặp trong 7 ngày sau hoàn thành ===== */
+(function(){
+'use strict';
+if (window.claude && window.claude.use) return;
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var nf0 = new Intl.NumberFormat('vi-VN'), nf1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+var A = function(){ return window.__APP; };
+var PN = {}; (window.__PROVINCES || []).forEach(function(p){ PN[p[0]] = p[1]; });
+var pn = function(c){ return PN[c] ? PN[c] + ' (' + c + ')' : c; };
+var CFG = { winMin: 60, repeatDays: 7, hen: 2, page: 100 };
+var S = { tab: 'near', page: 0, prov: '*', key: null, near: null, rep: null };
+var LAP_HDR = 'báo hỏng lặp';
+function dt(ms){ if (ms == null) return ''; var d = new Date(ms); return XL.fmtDate(ms) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function col(ds, starts){ for (var i = 0; i < ds.headers.length; i++){ if (XL.norm(ds.headers[i]).indexOf(starts) === 0) return i; } return -1; }
+function cell(p, ci){ if (ci < 0) return ''; for (var i = 0; i < p.rows.length; i++){ var v = p.rows[i].disp[ci]; if (v != null && String(v).trim() !== '') return String(v).trim(); } return ''; }
+function cause(p){ var c = (p.causes || []).filter(function(x){ return x.nn && x.nn !== XL.MISSING_CAUSE; })[0]; return c ? c.nn : ''; }
+function inScope(p, ST, prov){ return !p.excluded && (ST.service === '*' || p.service === ST.service) && (ST.group === '*' || p.group === ST.group) && (prov === '*' || p.prov === prov); }
+/* Hạn xử lý theo cùng quy tắc SLA của dashboard: có hẹn = Hẹn sửa đến + 2 giờ; không hẹn = Ngày báo hỏng + ngưỡng nhóm KH */
+function deadline(p){
+  if (p.hDenErr || p.hDenConflict) return null;
+  if (p.hDen != null) return { at: p.hDen + CFG.hen * 36e5, mode: 'Theo hẹn (+' + CFG.hen + ' giờ)' };
+  if (!p.pcode || XL.GROUP_LIMIT[p.group] == null) return null;
+  return { at: p.bh + XL.GROUP_LIMIT[p.group] * 36e5, mode: 'Không hẹn, ' + p.group + ' ≤ ' + XL.GROUP_LIMIT[p.group] + ' giờ' };
+}
+/* Mốc tính "còn bao lâu": thời điểm mới nhất trong dữ liệu (lúc trích xuất), không phải giờ máy người xem */
+function refTime(DS){ if (DS._cbpRef === undefined) DS._cbpRef = XL.latestTimestamp(DS); return DS._cbpRef; }
+function near(scopeProv){
+  var app = A(), DS = app && app.DS, ST = app && app.ST; if (!DS) return null;
+  var ref = refTime(DS); if (ref == null) return null;
+  var win = CFG.winMin * 6e4, list = [], overdue = 0, open = 0;
+  DS.profiles.forEach(function(p){
+    if (!inScope(p, ST, scopeProv) || p.bh == null || p.bh > ref || (p.ht != null && p.ht <= ref)) return;
+    var d = deadline(p); if (!d) return; open++;
+    var left = d.at - ref;
+    if (left <= 0){ overdue++; return; }
+    if (left <= win) list.push({ p: p, at: d.at, mode: d.mode, left: left });
+  });
+  list.sort(function(a, b){ return a.left - b.left; });
+  return { ref: ref, list: list, overdue: overdue, open: open };
+}
+function repeats(scopeProv){
+  var app = A(), DS = app && app.DS, ST = app && app.ST; if (!DS || ST.from == null || ST.to == null) return null;
+  var ci = col(DS, LAP_HDR); if (ci < 0) return { noCol: true, list: [] };
+  if (!DS._cbpById){ var m = {}; DS.profiles.forEach(function(p){ m[p.id] = p; }); DS._cbpById = m; }
+  var S0 = XL.dayStart(ST.from), E0 = XL.addDays(XL.dayStart(ST.to), 1), lim = CFG.repeatDays * 864e5, list = [], recv = 0, byProv = {};
+  DS.profiles.forEach(function(p){
+    if (!inScope(p, ST, scopeProv) || p.bh == null || p.bh < S0 || p.bh >= E0) return;
+    recv++; var b = byProv[p.prov] = byProv[p.prov] || { prov: p.prov, recv: 0, rep: 0 }; b.recv++;
+    var pid = cell(p, ci); if (!pid) return;
+    var q = DS._cbpById[pid]; if (!q || q.ht == null) return;
+    var gap = p.bh - q.ht; if (gap < 0 || gap > lim) return;
+    b.rep++; list.push({ p: p, q: q, gap: gap });
+  });
+  list.sort(function(a, b){ return b.p.bh - a.p.bh; });
+  var provs = Object.keys(byProv).map(function(k){ var b = byProv[k]; b.rate = b.recv ? 100 * b.rep / b.recv : 0; return b; }).filter(function(b){ return b.rep; }).sort(function(a, b){ return b.rep - a.rep; });
+  return { list: list, recv: recv, provs: provs, from: S0, to: XL.addDays(E0, -1) };
+}
+function byProvCount(list){ var m = {}; list.forEach(function(x){ m[x.p.prov] = (m[x.p.prov] || 0) + 1; }); return Object.keys(m).map(function(k){ return { prov: k, n: m[k] }; }).sort(function(a, b){ return b.n - a.n; }); }
+function kyText(r){ return XL.fmtDate(r.from) + (r.to > r.from ? ' – ' + XL.fmtDate(r.to) : ''); }
+/* Mục cảnh báo cho thanh Cảnh báo tự động và trợ lý tra cứu */
+function alertItems(c){
+  var out = [], ST = A() && A().ST, sel = ST && ST.prov && ST.prov !== '*' ? ST.prov : '*';
+  var n = near(sel);
+  if (n && n.list.length){ var bp = byProvCount(n.list);
+    out.push({ lv: 'hi', kind: 'near', act: 'near', title: nf0.format(n.list.length) + ' phiếu còn ≤ ' + (CFG.winMin >= 60 ? CFG.winMin / 60 + ' giờ' : CFG.winMin + ' phút') + ' nữa đến hạn xử lý (tại ' + dt(n.ref) + ', thời điểm dữ liệu mới nhất)',
+      items: bp.slice(0, 6).map(function(x){ return pn(x.prov) + ': ' + nf0.format(x.n) + ' phiếu'; }), more: bp.length - 6, provs: bp.map(function(x){ return x.prov; }) }); }
+  var r = repeats(sel);
+  if (r && r.list.length){ var bq = r.provs;
+    out.push({ lv: 'mid', kind: 'repeat', act: 'rep', title: nf0.format(r.list.length) + ' phiếu báo hỏng lặp trong ' + CFG.repeatDays + ' ngày sau khi hoàn thành (' + nf1.format(100 * r.list.length / Math.max(r.recv, 1)) + '% tiếp nhận kỳ ' + kyText(r) + ')',
+      items: bq.slice(0, 6).map(function(x){ return pn(x.prov) + ': ' + nf0.format(x.rep) + ' phiếu (' + nf1.format(x.rate) + '% tiếp nhận)'; }), more: bq.length - 6, provs: bq.map(function(x){ return x.prov; }) }); }
+  return out;
+}
+/* ----- Giao diện mục Cảnh báo phiếu ----- */
+var sec = $('v-canh-bao-phieu'), box = null;
+function mount(){
+  if (!sec || box) return;
+  box = document.createElement('div'); box.className = 'panel cbp'; box.id = 'cbpPanel'; sec.appendChild(box);
+  var st = document.createElement('style');
+  st.textContent = '.cbp{padding:14px 18px}.cbp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.cbp-tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}.cbp-tabs button.on{background:var(--vnpt-deep,#0b4ea2);color:#fff;border-color:transparent}'
+    + '.cbp-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.cbp-bar .pill b{margin-left:4px}.cbp-note{color:var(--muted);font-size:13px;margin:6px 0}.cbp-pv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cbp-pv button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:3px 9px;cursor:pointer;font:inherit;font-size:13px}.cbp-pv button.on{border-color:var(--late);background:var(--late-bg)}'
+    + '.cbp .left{font-weight:600;color:var(--late)}.cbp-pager{display:flex;gap:10px;align-items:center;margin-top:8px}';
+  document.head.appendChild(st);
+  box.addEventListener('click', function(e){
+    var t = e.target.closest('[data-tab],[data-pv],[data-act],[data-id]'); if (!t) return;
+    if (t.dataset.tab){ S.tab = t.dataset.tab; S.page = 0; S.prov = '*'; render(); }
+    else if (t.dataset.pv){ S.prov = t.dataset.pv; S.page = 0; render(); }
+    else if (t.dataset.act === 'prev'){ S.page--; render(); }
+    else if (t.dataset.act === 'next'){ S.page++; render(); }
+    else if (t.dataset.act === 'csv') csv();
+    else if (t.dataset.act === 'open') openDetail();
+    else if (t.dataset.id){ var app = A(); app.showSet([t.dataset.id], 'Phiếu ' + t.dataset.id, 'Phiếu chọn từ mục Cảnh báo phiếu', 'Phieu', true); }
+  });
+  box.addEventListener('change', function(e){ if (e.target.id === 'cbpWin'){ CFG.winMin = +e.target.value || 60; S.page = 0; render(); if (window.__INSIGHT) window.__INSIGHT.refresh(); } });
+}
+function cur(){
+  var ST = A().ST, sel = ST.prov && ST.prov !== '*' ? ST.prov : '*';
+  if (S.tab === 'near'){ var n = near(sel); return { n: n, list: n ? n.list.filter(function(x){ return S.prov === '*' || x.p.prov === S.prov; }) : [] }; }
+  var r = repeats(sel); return { r: r, list: r ? r.list.filter(function(x){ return S.prov === '*' || x.p.prov === S.prov; }) : [] };
+}
+function rowsOf(list){
+  var DS = A().DS, si = col(DS, 'trạng thái báo hỏng');
+  if (S.tab === 'near') return { head: ['ID báo hỏng', 'Tỉnh', 'Nhóm KH', 'Ngày báo hỏng', 'Hẹn sửa đến', 'Hạn xử lý', 'Cách tính hạn', 'Còn lại (phút)', 'Trạng thái báo hỏng'],
+    rows: list.map(function(x){ var p = x.p; return [p.id, p.prov, p.pcode ? p.pcode + ' / ' + p.group : '', dt(p.bh), dt(p.hDen), dt(x.at), x.mode, Math.max(1, Math.ceil(x.left / 6e4)), cell(p, si)]; }) };
+  return { head: ['ID báo hỏng (lần lặp)', 'Tỉnh', 'Ngày báo hỏng lần lặp', 'Trạng thái lần lặp', 'Nguyên nhân lần lặp', 'ID phiếu trước', 'Ngày báo hỏng phiếu trước', 'Hoàn thành phiếu trước', 'Cách nhau (giờ)', 'Nguyên nhân phiếu trước'],
+    rows: list.map(function(x){ var p = x.p, q = x.q; return [p.id, p.prov, dt(p.bh), p.ht != null ? 'Hoàn thành ' + dt(p.ht) : 'Tồn', cause(p), q.id, dt(q.bh), dt(q.ht), nf1.format(x.gap / 36e5), cause(q)]; }) };
+}
+function render(){
+  mount(); if (!box) return;
+  var app = A(); if (!app || !app.DS){ box.innerHTML = '<p class="cbp-note">Chưa có dữ liệu.</p>'; return; }
+  var c = cur(), list = c.list, t = rowsOf(list), pages = Math.max(1, Math.ceil(list.length / CFG.page));
+  if (S.page >= pages) S.page = pages - 1; if (S.page < 0) S.page = 0;
+  var ST = app.ST, flt = [ST.prov && ST.prov !== '*' ? 'tỉnh ' + ST.prov : '', ST.service === '*' ? '' : 'dịch vụ ' + ST.service, ST.group === '*' ? '' : 'nhóm ' + ST.group].filter(Boolean).join(', ');
+  var h = '<div class="cbp-tabs" role="tablist"><button type="button" data-tab="near" class="' + (S.tab === 'near' ? 'on' : '') + '">Sắp đến hạn xử lý</button><button type="button" data-tab="rep" class="' + (S.tab === 'rep' ? 'on' : '') + '">Báo hỏng lặp trong ' + CFG.repeatDays + ' ngày</button></div>';
+  var pv = [];
+  if (S.tab === 'near'){
+    var n = c.n;
+    h += '<div class="cbp-bar"><label>Ngưỡng <select id="cbpWin">' + [30, 60, 120].map(function(m){ return '<option value="' + m + '"' + (m === CFG.winMin ? ' selected' : '') + '>' + (m < 60 ? m + ' phút' : m / 60 + ' giờ') + '</option>'; }).join('') + '</select></label>'
+      + (n ? '<span class="pill">Tại <b>' + esc(dt(n.ref)) + '</b></span><span class="pill">Sắp đến hạn <b>' + nf0.format(n.list.length) + '</b></span><span class="pill">Phiếu tồn có hạn <b>' + nf0.format(n.open) + '</b></span><span class="pill">Đã quá hạn <b>' + nf0.format(n.overdue) + '</b></span>' : '') + '</div>'
+      + '<p class="cbp-note">Phiếu chưa hoàn thành, còn trong hạn và hạn xử lý rơi vào trong ngưỡng tính từ thời điểm dữ liệu mới nhất (lúc trích xuất OneBSS). Hạn xử lý theo quy tắc SLA của dashboard: có hẹn = Hẹn sửa đến + 2 giờ; không hẹn = Ngày báo hỏng + ngưỡng nhóm KH (CA 6, CB 12, DA 4, DB 5, DC 6 giờ). Không phụ thuộc khoảng ngày đang chọn' + (flt ? '; đang lọc ' + esc(flt) : '') + '.</p>';
+    pv = n ? byProvCount(n.list) : [];
+  } else {
+    var r = c.r;
+    if (r && r.noCol) h += '<p class="cbp-note">Dữ liệu đang nạp chưa có cột “Báo hỏng lặp (ID phiếu trước)”.</p>';
+    else if (r) h += '<div class="cbp-bar"><span class="pill">Kỳ <b>' + esc(kyText(r)) + '</b></span><span class="pill">Báo hỏng lặp <b>' + nf0.format(r.list.length) + '</b></span><span class="pill">Tiếp nhận <b>' + nf0.format(r.recv) + '</b></span><span class="pill">Tỷ lệ lặp <b>' + nf1.format(100 * r.list.length / Math.max(r.recv, 1)) + '%</b></span></div>'
+      + '<p class="cbp-note">Phiếu có Ngày báo hỏng trong kỳ đang chọn, mà cùng thuê bao đã có phiếu khác hoàn thành trong vòng ' + CFG.repeatDays + ' ngày (168 giờ) trước đó. Liên kết thuê bao được tính khi gộp dữ liệu (mã thuê bao không đưa lên trang); T9 và các trường hợp phiếu trước thuộc nguồn khác (KPSC T10–T11 với OneBSS T12) chưa nối được' + (flt ? '; đang lọc ' + esc(flt) : '') + '.</p>';
+    pv = r && r.provs ? r.provs.map(function(x){ return { prov: x.prov, n: x.rep, rate: x.rate }; }) : [];
+  }
+  if (pv.length) h += '<div class="cbp-pv"><button type="button" data-pv="*" class="' + (S.prov === '*' ? 'on' : '') + '">Tất cả ' + nf0.format(pv.reduce(function(s, x){ return s + x.n; }, 0)) + '</button>' + pv.map(function(x){ return '<button type="button" data-pv="' + esc(x.prov) + '" class="' + (S.prov === x.prov ? 'on' : '') + '" title="' + esc(pn(x.prov)) + '">' + esc(x.prov) + ' ' + nf0.format(x.n) + (x.rate != null ? ' · ' + nf1.format(x.rate) + '%' : '') + '</button>'; }).join('') + '</div>';
+  if (!list.length){ box.innerHTML = h + '<div class="empty">Không có phiếu nào.</div>'; return; }
+  h += '<div class="cbp-bar"><button type="button" class="btn" data-act="csv">Tải CSV (' + nf0.format(list.length) + ' phiếu)</button><button type="button" class="btn" data-act="open">Mở trong Chi tiết phiếu</button></div>';
+  var page = t.rows.slice(S.page * CFG.page, (S.page + 1) * CFG.page);
+  h += '<div class="tbl-wrap"><table class="t"><thead><tr>' + t.head.map(function(x){ return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + page.map(function(r){ return '<tr>' + r.map(function(v, i){ var idc = i === 0 || (S.tab === 'rep' && i === 5);
+      return '<td class="' + (typeof v === 'number' ? 'num left' : 'nowrap') + '">' + (idc ? '<button class="idlink" data-id="' + esc(v) + '" title="Xem phiếu trong Chi tiết phiếu">' + esc(v) + '</button>' : esc(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+  if (pages > 1) h += '<div class="cbp-pager"><button class="btn" data-act="prev"' + (S.page ? '' : ' disabled') + '>Trang trước</button><span>Trang ' + (S.page + 1) + ' / ' + pages + '</span><button class="btn" data-act="next"' + (S.page < pages - 1 ? '' : ' disabled') + '>Trang sau</button></div>';
+  box.innerHTML = h;
+}
+function csv(){
+  var t = rowsOf(cur().list), q = function(v){ v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var text = '﻿' + [t.head].concat(t.rows).map(function(r){ return r.map(q).join(','); }).join('\r\n');
+  var name = (S.tab === 'near' ? 'XLDV_SapDenHan_' : 'XLDV_BaoHongLap7Ngay_') + (S.prov === '*' ? 'TatCa' : S.prov) + '.csv', blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  var sv = window.__saveFile && window.__saveFile(name, blob); if (sv) return;
+  var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+function openDetail(){
+  var list = cur().list, ids = [];
+  list.forEach(function(x){ ids.push(x.p.id); if (x.q) ids.push(x.q.id); });
+  A().showSet(ids, S.tab === 'near' ? 'Phiếu sắp đến hạn xử lý' : 'Phiếu báo hỏng lặp và phiếu trước', S.tab === 'near' ? 'Phiếu tồn còn ≤ ' + CFG.winMin + ' phút đến hạn tại thời điểm dữ liệu mới nhất' : 'Phiếu báo hỏng lặp trong ' + CFG.repeatDays + ' ngày sau hoàn thành, kèm phiếu trước của cùng thuê bao', S.tab === 'near' ? 'SapDenHan' : 'BaoHongLap', true);
+}
+/* Bấm "Xem danh sách chi tiết" trên thanh cảnh báo */
+document.addEventListener('click', function(e){ var a = e.target.closest('a.ab-act[data-cbp]'); if (!a) return; e.preventDefault(); S.tab = a.dataset.cbp; S.page = 0; S.prov = '*'; if (window.__goView) window.__goView('canh-bao-phieu'); render(); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+var dirty = true, timer = null;
+function visible(){ return sec && sec.classList.contains('on'); }
+var prevHook = window.__onRender;
+window.__onRender = function(){ if (prevHook) prevHook.apply(this, arguments); dirty = true; if (visible()){ clearTimeout(timer); timer = setTimeout(function(){ dirty = false; render(); }, 80); } };
+var prevView = window.__onView;
+window.__onView = function(id){ if (prevView) try { prevView(id); } catch(e){} if (id === 'canh-bao-phieu' && (dirty || !box)){ dirty = false; render(); } };
+window.__CBP = { alertItems: alertItems, near: near, repeats: repeats, render: render, CFG: CFG };
+mount();
+if (visible() && A() && A().DS) render();
 })();
 </script>
 <script>
