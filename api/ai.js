@@ -12,6 +12,8 @@
      AI_API_URL          địa chỉ API, mặc định https://api.openai.com/v1/chat/completions
      AI_API_KEY          khóa API (KHÔNG đưa vào mã nguồn; trên Vercel bật Sensitive). Đọc thêm tên DashboardAI nếu chưa có AI_API_KEY
      AI_MODEL            tên mô hình, ví dụ gpt-4o (mặc định gpt-4o)
+     AI_REASONING_EFFORT tùy chọn, mức suy luận gửi kèm (none|low|medium|high). Bỏ trống: mô hình suy luận
+                         báo không dùng được công cụ thì máy chủ tự gửi lại với 'none'
      AI_ALLOWED_ORIGINS  các trang được gọi, cách nhau dấu phẩy,
                          mặc định https://dunglevtn.github.io; trang mở thẳng trên tên miền Vercel của dự án luôn được phép
      AI_RATE_PER_MIN     số lượt gọi tối đa mỗi phút cho một IP, mặc định 20
@@ -32,6 +34,7 @@ const CONFIG = {
   apiUrl: process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions',
   apiKey: process.env.AI_API_KEY || process.env.DashboardAI || '',                                                 // chỉ đặt ở biến môi trường
   model: process.env.AI_MODEL || 'gpt-4o',
+  reasoningEffort: process.env.AI_REASONING_EFFORT || '',                                 // tùy chọn: none|low|medium|high (mô hình suy luận)
   timeoutMs: +(process.env.AI_TIMEOUT_MS || 80000),
   allowedOrigins: (process.env.AI_ALLOWED_ORIGINS || 'https://dunglevtn.github.io').split(',').map(s => s.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean),
   ratePerMin: +(process.env.AI_RATE_PER_MIN || 20),
@@ -61,6 +64,7 @@ const SYSTEM = {
    ADAPTER: chuyển giao thức trung lập <-> API của nhà cung cấp AI.
    Mỗi adapter nhận { system, messages, tools, maxTokens } và trả { text, tool_calls }.
    --------------------------------------------------------------------- */
+const NEEDS_EFFORT_NONE = new Map();
 const ADAPTERS = {
   /* Giả lập: không gọi AI thật, dùng để thử triển khai và giao diện. */
   async mock({ messages, tools }) {
@@ -88,13 +92,25 @@ const ADAPTERS = {
     }
     const body = { model: CONFIG.model, messages: msgs, max_completion_tokens: maxTokens };
     if (tools.length) body.tools = tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CONFIG.timeoutMs);
-    let r;
-    try {
-      r = await fetch(CONFIG.apiUrl, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CONFIG.apiKey }, body: JSON.stringify(body) });
-    } catch (e) { throw httpError(504, e.name === 'AbortError' ? 'OpenAI không trả lời kịp' : 'Không gọi được OpenAI'); }
-    finally { clearTimeout(timer); }
-    const j = await r.json().catch(() => ({}));
+    const effort = CONFIG.reasoningEffort || (tools.length ? NEEDS_EFFORT_NONE.get(CONFIG.model) : '');
+    if (effort) body.reasoning_effort = effort;
+    const call = async (b) => {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), CONFIG.timeoutMs);
+      let r;
+      try {
+        r = await fetch(CONFIG.apiUrl, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + CONFIG.apiKey }, body: JSON.stringify(b) });
+      } catch (e) { throw httpError(504, e.name === 'AbortError' ? 'OpenAI không trả lời kịp' : 'Không gọi được OpenAI'); }
+      finally { clearTimeout(timer); }
+      return { r, j: await r.json().catch(() => ({})) };
+    };
+    let { r, j } = await call(body);
+    /* Mô hình suy luận (ví dụ GPT-6) không cho dùng công cụ trên Chat Completions khi đang suy luận:
+       gửi lại với reasoning_effort 'none' và nhớ cho các lượt sau. */
+    const errMsg = (j && j.error && j.error.message) || '';
+    if (r.status === 400 && tools.length && !body.reasoning_effort && /reasoning_effort/i.test(errMsg)) {
+      NEEDS_EFFORT_NONE.set(CONFIG.model, 'none');
+      ({ r, j } = await call(Object.assign({}, body, { reasoning_effort: 'none' })));
+    }
     if (!r.ok) throw httpError(502, 'OpenAI trả lỗi ' + r.status + (j && j.error && j.error.message ? ': ' + j.error.message : ''));
     const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
     return {

@@ -46,3 +46,21 @@ test('origin: GitHub Pages, chữ hoa/dấu / cuối, và trang mở trên chín
   assert.ok(!ai.originOk('https://evil.example.com', req));
   assert.ok(!ai.originOk('', req));
 });
+
+test('mô hình suy luận từ chối công cụ: gửi lại với reasoning_effort none', async () => {
+  const bodies = [];
+  global.fetch = async (url, opt) => {
+    const b = JSON.parse(opt.body); bodies.push(b);
+    if (!b.reasoning_effort) return { ok: false, status: 400, json: async () => ({ error: { message: "Function tools with reasoning_effort are not supported for gpt-6-luna in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'." } }) };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'OK' } }] }) };
+  };
+  const args = { system: 'S', maxTokens: 50, messages: [{ role: 'user', content: 'x' }], tools: [{ name: 'kpi_summary', description: 'd', parameters: { type: 'object', properties: {} } }] };
+  const out = await ai.ADAPTERS.openai(args);
+  assert.strictEqual(out.text, 'OK');
+  assert.strictEqual(bodies.length, 2);
+  assert.strictEqual(bodies[1].reasoning_effort, 'none');
+  bodies.length = 0;
+  await ai.ADAPTERS.openai(args);           // lượt sau gửi luôn 'none', không thử lại
+  assert.strictEqual(bodies.length, 1);
+  assert.strictEqual(bodies[0].reasoning_effort, 'none');
+});
