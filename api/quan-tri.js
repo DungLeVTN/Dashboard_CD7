@@ -13,7 +13,8 @@ module.exports = L.wrap(async function (req, res) {
       ready: {
         password: !!process.env.ADMIN_PASSWORD,
         blob: L.blobConfigured(),
-        uploadToken: !!process.env.BLOB_READ_WRITE_TOKEN
+        uploadToken: !!process.env.BLOB_READ_WRITE_TOKEN,
+        tokenVar: L.BLOB_TOKEN_VAR || null   // tên biến chứa khóa kho Blob (chỉ tên, không có giá trị)
       },
       admin: !!process.env.ADMIN_PASSWORD && L.isAdmin(req)
     });

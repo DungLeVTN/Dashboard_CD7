@@ -156,7 +156,7 @@ Chưa điền `may-chu-config.js` thì trang chạy như cũ (đọc tệp trong
 ### Các bước cài đặt (làm một lần)
 
 1. **Dự án Vercel.** Vào [vercel.com](https://vercel.com) → **Add New… → Project** → chọn repo `Dashboard_CD7` → Framework Preset: **Other** → **Deploy**. Ghi lại địa chỉ dạng `https://<tên-dự-án>.vercel.app`. (Nếu đã tạo dự án cho phần AI thì dùng luôn dự án đó.)
-2. **Kho lưu trữ.** Trong dự án: **Storage → Create → Blob** → đặt tên (ví dụ `xldv-du-lieu`), chọn **Public**, vùng gần Việt Nam (Singapore) → **Create**. Ở bước nối vào dự án, chọn đủ các môi trường và **tích ô “Add a read-write token env var”** để có biến `BLOB_READ_WRITE_TOKEN` (cần cho việc tải tệp lớn từ trình duyệt).
+2. **Kho lưu trữ.** Trong dự án: **Storage → Create → Blob** → đặt tên (ví dụ `xldv-du-lieu`), chọn **Public**, vùng gần Việt Nam (Singapore) → **Create**. Ở bước nối vào dự án, chọn đủ các môi trường và **tích ô “Add a read-write token env var”** để có biến `BLOB_READ_WRITE_TOKEN` (cần cho việc tải tệp lớn từ trình duyệt). Nên giữ tiền tố mặc định `BLOB`; nếu đã đổi tiền tố, máy chủ vẫn tự nhận biến `*_READ_WRITE_TOKEN` có khóa `vercel_blob_rw_…` (mục `tokenVar` ở `/api/quan-tri` cho biết tên biến đang dùng).
 3. **Biến môi trường.** **Settings → Environment Variables**, thêm:
 
    | Biến | Giá trị |
