@@ -3,6 +3,14 @@
 
 Cách dùng:
     python3 cong-cu/gop_onebss.py --ngay-du-lieu 14/12/2026 --rieng <thu_muc_rieng> file1.xlsx [file2.xlsx ...]
+    python3 cong-cu/gop_onebss.py --ngay-du-lieu 14/12/2026 --rieng <thu_muc_rieng> --onu <XXX_BaoCaoChiTietOnu_*.xlsx ...>
+
+- Quy tắc cố định DATA_FROM: chỉ giữ phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng trước đó bị loại khỏi
+  tệp dữ liệu (dashboard cũng loại khi nạp, xem DATA_FROM trong index.html).
+- --onu: file BaoCaoChiTietOnu từng tỉnh (Tỉnh/TP, Tên thuê bao, Loại Onu). Cập nhật bảng tra
+  thuê bao -> chủng loại thiết bị đầu cuối trong thư mục riêng (khóa là mã băm, không có mã thuê bao) và tệp tổng hợp
+  công khai du-lieu/chung-loai-onu.json (chỉ số lượng ONU theo tỉnh, chủng loại). Mọi phiếu có mã thuê bao được
+  ghi cột "Chủng loại thiết bị đầu cuối" theo bảng tra, kể cả phiếu mới ở các lần gộp sau.
 
 - Ngày dữ liệu: ngày chốt số liệu (00:00). File có số liệu đến sáng 14/12 vẫn đặt 14/12 để tháng 12
   tính trọn ngày đến 13/12; phiếu báo hỏng sau mốc này vẫn được lưu (dùng cho cảnh báo sắp đến hạn).
@@ -44,6 +52,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'du-lieu', 'tong-hop.json.gz')
 TZ = dt.timezone(dt.timedelta(hours=7))
 REPEAT_HOURS = 7 * 24
+DATA_FROM = dt.datetime(2026, 1, 1)   # quy tắc cố định: chỉ tính phiếu báo hỏng từ 01/01/2026
+ONU_PUBLIC = os.path.join(ROOT, 'du-lieu', 'chung-loai-onu.json')
 
 OLD_TO_NEW = {
     'Hà Nội': 'HNI', 'TP Hồ Chí Minh': 'HCM', 'TP.HCM': 'HCM', 'TP. Hồ Chí Minh': 'HCM', 'Bình Dương': 'HCM', 'Bà Rịa - Vũng Tàu': 'HCM',
@@ -74,7 +84,8 @@ BASE_HEADERS = ['Trạng Thái', 'Dịch vụ', 'Mã tỉnh', 'ID báo hỏng', 
                 'Ngày báo hỏng', 'Ngày hoàn thành', 'Hẹn sửa từ', 'Hẹn sửa đến', 'Tổng thời gian',
                 'Nhóm nguyên nhân', 'Nguyên nhân', 'ID phân loại khách hàng']
 LAP_COL = 'Báo hỏng lặp (ID phiếu trước)'
-HEADERS = BASE_HEADERS + [LAP_COL]
+LOAI_COL = 'Chủng loại thiết bị đầu cuối'
+HEADERS = BASE_HEADERS + [LAP_COL, LOAI_COL]
 CAUSE_RE = re.compile(r'^\s*\[(\d+)\]\s*(.*)$', re.S)
 FMT = '%d/%m/%Y %H:%M:%S'
 
@@ -230,7 +241,43 @@ def to_row(x, causes, stat):
         stat['nhom_suy_ra' if inferred else 'nhom_trong'] += 1
     ht, bh = x['ht'], x['bh']
     return ['Hoàn thành' if ht else 'Tồn', 'FIBER', x['prov'], x['id'], '', x['tt'], fmt(bh), fmt(ht), '', fmt(x['hden']),
-            '%.2f' % ((ht - bh).total_seconds() / 3600) if ht else '', nhom, x['name'], x['pid'], '']
+            '%.2f' % ((ht - bh).total_seconds() / 3600) if ht else '', nhom, x['name'], x['pid'], '', '']
+
+
+def prov_of_onu(name):
+    s = re.sub(r'^(tỉnh|thành phố|tp\.?)\s+', '', clean(name), flags=re.I).strip().lower()
+    for k, v in OLD_TO_NEW.items():
+        k = k.lower()
+        if k == s or k == 'tp ' + s:
+            return v
+    return None
+
+
+def onu_rows(path):
+    """(Tỉnh/TP, tên thuê bao, loại ONU) từ một file BaoCaoChiTietOnu."""
+    try:
+        import python_calamine as pc
+        wb = pc.CalamineWorkbook.from_path(path)
+        sheets = [wb.get_sheet_by_name(n).to_python(skip_empty_area=True) for n in wb.sheet_names]
+    except ImportError:
+        wb = openpyxl.load_workbook(path, read_only=True)
+        sheets = []
+        for ws in wb.worksheets:
+            ws.reset_dimensions()
+            sheets.append(list(ws.iter_rows(values_only=True)))
+    for rows in sheets:
+        if not rows:
+            continue
+        h = [clean(x) for x in rows[0]]
+        if 'Loại Onu' not in h:
+            continue
+        ix = {c: i for i, c in enumerate(h)}
+        for r in rows[1:]:
+            def g(c):
+                return clean(r[ix[c]]) if c in ix and ix[c] < len(r) else ''
+            sub = g('Tên thuê bao')     # dòng không có tên thuê bao (chỉ có Slid) thì bỏ qua
+            if sub and g('Loại Onu'):
+                yield g('Tỉnh/TP'), sub.lower(), g('Loại Onu')
 
 
 def load_private(folder):
@@ -245,7 +292,8 @@ def load_private(folder):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('files', nargs='+')
+    ap.add_argument('files', nargs='*')
+    ap.add_argument('--onu', nargs='*', default=[], help='File BaoCaoChiTietOnu từng tỉnh')
     ap.add_argument('--ngay-du-lieu', required=True, help='dd/mm/yyyy')
     ap.add_argument('--rieng', required=True, help='Thư mục riêng (ngoài repo) giữ mã băm thuê bao')
     ap.add_argument('--nhan', default='')
@@ -257,8 +305,12 @@ def main():
 
     base = json.load(gzip.open(a.vao, 'rt', encoding='utf-8'))
     assert base['aoa'][0][:len(BASE_HEADERS)] == BASE_HEADERS, 'Cột của bộ dữ liệu chung đã đổi'
-    rows = [list(r[:len(BASE_HEADERS)]) + [''] for r in base['aoa'][1:]]
-    srcs = list(base['src'])
+    old_n = len(base['aoa']) - 1
+    keep = [i for i, r in enumerate(base['aoa'][1:]) if r[6] and pdate(r[6]) >= DATA_FROM]
+    rows = [list(base['aoa'][1 + i][:len(BASE_HEADERS)]) + ['', ''] for i in keep]
+    srcs = [base['src'][i] for i in keep]
+    if old_n - len(rows):
+        print('Loại phiếu báo hỏng trước 01/01/2026 (hoặc thiếu ngày báo hỏng):', old_n - len(rows))
     causes = Causes(rows)
     priv_path, priv = load_private(a.rieng)
     key = priv['secret'].encode()
@@ -300,6 +352,9 @@ def main():
         return bool(nh) or not oh
 
     for x in recs:
+        if x['bh'] < DATA_FROM:
+            stat['loai_bao_hong_truoc_2026'] += 1
+            continue
         row = to_row(x, causes, stat)
         k = (x['id'], row[6])
         if k in index:
@@ -348,13 +403,53 @@ def main():
                 if (bh - ht2).total_seconds() <= REPEAT_HOURS * 3600 and (best is None or ht2 > best[0]):
                     best = (ht2, j)
             if best:
-                rows[i][-1] = rows[best[1]][3]
+                rows[i][HEADERS.index(LAP_COL)] = rows[best[1]][3]
                 nlap += 1
     stat['bao_hong_lap_7_ngay'] = nlap
 
-    files = base['files'] + [{'id': 'onebss-%d' % int(time.time()),
+    # Chủng loại thiết bị đầu cuối theo thuê bao
+    onu_path = os.path.join(a.rieng, 'chung-loai-theo-thue-bao.json.gz')
+    onu = json.load(gzip.open(onu_path, 'rt', encoding='utf-8')) if os.path.exists(onu_path) else {'map': {}, 'nguon': {}}
+    if a.onu:
+        pub = json.load(open(ONU_PUBLIC, encoding='utf-8')) if os.path.exists(ONU_PUBLIC) else {'tinh': {}, 'nguon': {}}
+        for f in a.onu:
+            cnt, provs, m = collections.Counter(), collections.Counter(), {}
+            for tinh, sub, loai in onu_rows(f):
+                pv = prov_of_onu(tinh)
+                if not pv:
+                    continue
+                provs[pv] += 1
+                m[hsub(pv + ':' + sub)] = loai
+                cnt[(pv, loai)] += 1
+            if not provs:
+                print('  Bỏ qua (không đọc được):', os.path.basename(f))
+                continue
+            pv = provs.most_common(1)[0][0]
+            ngay = re.search(r'(20\d{6})', os.path.basename(f))
+            ngay = dt.datetime.strptime(ngay.group(1), '%Y%m%d').strftime('%d/%m/%Y') if ngay else ''
+            # một tỉnh = một file mới nhất: thay toàn bộ số liệu cũ của tỉnh đó
+            pub['tinh'][pv] = {l: n for (p2, l), n in cnt.most_common() if p2 == pv}
+            pub['nguon'][pv] = {'ngay': ngay, 'so_onu': provs[pv]}
+            onu['map'].update(m)
+            onu['nguon'][pv] = ngay
+            print('  ONU %s: %d thuê bao (%s)' % (pv, provs[pv], ngay))
+        pub['ghi_chu'] = 'Số ONU theo tỉnh và chủng loại từ BaoCaoChiTietOnu; chỉ số lượng, không có mã thuê bao.'
+        with open(ONU_PUBLIC, 'w', encoding='utf-8') as f:
+            json.dump(pub, f, ensure_ascii=False, indent=0, sort_keys=True)
+        with gzip.open(onu_path, 'wt', encoding='utf-8') as f:
+            json.dump(onu, f, separators=(',', ':'))
+    li = HEADERS.index(LOAI_COL)
+    nl = 0
+    for rid, h in subs.items():
+        i = pos.get(rid)
+        if i is not None and onu['map'].get(h):
+            rows[i][li] = onu['map'][h]
+            nl += 1
+    stat['co_chung_loai'] = nl
+
+    files = base['files'] + ([] if not a.files else [{'id': 'onebss-%d' % int(time.time()),
                               'name': 'OneBSS %s (lọc trùng, ẩn danh)' % (a.nhan or ', '.join(os.path.basename(f) for f in a.files)),
-                              'dataDate': data_ms, 'uploadedAt': int(time.time() * 1000)}]
+                              'dataDate': data_ms, 'uploadedAt': int(time.time() * 1000)}])
     out = dict(base)
     last_month = (dt.datetime.fromtimestamp(data_ms / 1000, TZ) - dt.timedelta(days=1)).month
     out.update({'fileName': 'Dữ liệu XLDV Fiber T9–T%d/2026 (đã lọc trùng)' % last_month,

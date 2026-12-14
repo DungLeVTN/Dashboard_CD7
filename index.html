@@ -383,6 +383,7 @@ table.mr-mx td.mc.ok{background:var(--ok-bg)}table.mr-mx td.mc.bad{background:va
       <li>Mỗi ID báo hỏng là một phiếu; các dòng cùng ID (tiếp nhận, tồn, hoàn thành) gộp thành một hồ sơ. Một thuê bao có nhiều ID vẫn là nhiều phiếu.</li>
       <li>Tiếp nhận: ID có Ngày báo hỏng trong kỳ. Hoàn thành: ID có Ngày hoàn thành trong kỳ (kể cả báo từ kỳ trước). Tồn cuối kỳ: ID đã báo trước mốc cuối kỳ và chưa hoàn thành tại mốc đó; phiếu hoàn thành trong kỳ không tính thêm vào tồn.</li>
       <li>Giờ SLA – không hẹn: Ngày hoàn thành − Ngày báo hỏng; đạt nếu CA ≤ 6, CB ≤ 12, DA ≤ 4, DB ≤ 5, DC ≤ 6 giờ. Có Hẹn sửa đến: Ngày hoàn thành − Hẹn sửa đến; đạt khi &lt; 2 giờ (đúng 2 giờ là quá hạn), giữ giá trị âm.</li>
+      <li><b>Chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026</b> cho mọi chỉ tiêu (tiếp nhận, hoàn thành, tồn, tỷ lệ đúng hạn, thời gian TB, xếp hạng, cảnh báo). Phiếu báo hỏng trước mốc này bị loại ngay khi nạp dữ liệu (mốc đặt tại <code>DATA_FROM</code>).</li>
       <li>Thời gian xử lý trung bình = Tổng giờ xử lý / Số phiếu hoàn thành trong kỳ (phiếu có Ngày hoàn thành trong kỳ). Giờ xử lý của mỗi phiếu = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận), không tính đến Hẹn sửa từ/Hẹn sửa đến. Chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng năm 2025 trở về trước không tính vào cả tử số và mẫu số. Phiếu có Ngày hoàn thành trước Ngày báo hỏng hoặc bị loại do lỗi dữ liệu thì không tính (đếm thiếu dữ liệu).</li>
       <li>Tồn quá hạn: phiếu tồn cuối kỳ đã vượt ngưỡng tại mốc cuối kỳ (không hẹn: mốc − Ngày báo hỏng &gt; ngưỡng nhóm; có hẹn: mốc − Hẹn sửa đến ≥ 2 giờ). Không dùng nhãn “Tồn quá hạn” ở cột A vì nhãn đó gán lúc trích xuất.</li>
       <li>Biểu đồ theo tỉnh và ngày: mỗi ngày tính như một kỳ riêng; mỗi tỉnh giữ cùng một màu ở mọi biểu đồ.</li>
@@ -823,7 +824,12 @@ var XL = (function () {
         addIssue(ds, p, 'appt', (p.hTu == null ? 'Có Hẹn sửa đến nhưng thiếu Hẹn sửa từ' : 'Hẹn sửa từ sau Hẹn sửa đến') + ' (dòng ' + p.rows.map(function (r) { return r.excelRow; }).join(', ') + ') – SLA vẫn đánh giá theo Hẹn sửa đến; giờ xử lý vẫn tính = Ngày hoàn thành − Ngày báo hỏng', p.rows.map(function (r) { return r.excelRow; }), false);
     });
     ds.noIdRows.forEach(function (r) { ds.issues.push({ id: '', kind: 'noid', msg: 'Dòng ' + r.excelRow + ' không có ID báo hỏng – không đưa vào chỉ tiêu', rows: [r.excelRow], excludes: true }); });
-    ds.profiles = list; ds.byId = byId;
+    /* Quy tắc cố định: chỉ tính phiếu có Ngày báo hỏng từ DATA_FROM (01/01/2026); phiếu báo hỏng trước đó bị loại khỏi mọi chỉ tiêu */
+    var kept = [], drop = {};
+    list.forEach(function (p) { if (p.bh != null && p.bh < DATA_FROM) { drop[p.id] = 1; delete byId[p.id]; } else kept.push(p); });
+    ds.oldDropped = list.length - kept.length;
+    if (ds.oldDropped) { ds.issues = ds.issues.filter(function (i) { return !drop[i.id]; }); ds.warnings.push('Đã loại ' + ds.oldDropped + ' phiếu có Ngày báo hỏng trước ' + fmtDate(DATA_FROM) + ' (chỉ tính phiếu báo hỏng từ ' + fmtDate(DATA_FROM) + ').'); }
+    ds.profiles = kept; ds.byId = byId;
   }
   function addIssue(ds, p, kind, msg, rows, excludes) {
     p.issues.push(msg); p.issueKinds[kind] = 1; if (excludes) p.excluded = true;
@@ -835,7 +841,10 @@ var XL = (function () {
      Giờ xử lý (cho thời gian trung bình) = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận) với mọi phiếu, không tính đến hẹn. */
   var PROC_WHY = 'Ngày hoàn thành − Ngày báo hỏng (không tính hẹn)';
   /* Chỉ tính thời gian TB cho phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng năm 2025 trở về trước không tính */
-  var PROC_FROM = new Date(2026, 0, 1).getTime(), PROC_OLD_WHY = 'Báo hỏng trước 01/01/2026: không tính thời gian TB';
+  /* DATA_FROM: mốc Ngày báo hỏng tối thiểu cho MỌI chỉ tiêu (số phiếu, tỷ lệ đúng hạn, tồn, thời gian TB, xếp hạng, cảnh báo).
+     Phiếu báo hỏng trước mốc này bị loại ngay khi nạp dữ liệu. Đổi mốc tại đây và tại DATA_FROM trong cong-cu/gop_onebss.py. */
+  var DATA_FROM = new Date(2026, 0, 1).getTime();
+  var PROC_FROM = DATA_FROM, PROC_OLD_WHY = 'Báo hỏng trước 01/01/2026: không tính thời gian TB';
   function withProc(r, p, h2) {
     if (p.bh < PROC_FROM) { r.proc = null; r.procOld = true; r.procWhy = PROC_OLD_WHY; }
     else { r.proc = h2; r.procWhy = PROC_WHY; }
@@ -1418,7 +1427,7 @@ var XL = (function () {
   }
 
   return {
-    FIELDS: FIELDS, PMAP: PMAP, GROUP_LIMIT: GROUP_LIMIT, GROUP_NAME: GROUP_NAME, UNKNOWN: UNKNOWN, MISSING_CAUSE: MISSING_CAUSE, RESULT_LABEL: RESULT_LABEL,
+    FIELDS: FIELDS, PMAP: PMAP, DATA_FROM: DATA_FROM, GROUP_LIMIT: GROUP_LIMIT, GROUP_NAME: GROUP_NAME, UNKNOWN: UNKNOWN, MISSING_CAUSE: MISSING_CAUSE, RESULT_LABEL: RESULT_LABEL,
     norm: norm, deacc: deacc, parseDate: parseDate, fromSerial: fromSerial, fmtDate: fmtDate, fmtDT: fmtDT, dayStart: dayStart, addDays: addDays, mkLocal: mkLocal,
     loadAOA: loadAOA, inventory: inventory, compute: compute, aggregate: aggregate, validatePeriod: validatePeriod, reconcile: reconcile, latestTimestamp: latestTimestamp, dateHintFromName: dateHintFromName, colLetter: colLetter, evalSLA: evalSLA, compareTotal: compareTotal, buildCSV: buildCSV, topCauses: topCauses, backlogStatus: backlogStatus, SLA_LABEL: SLA_LABEL, TARGET: TARGET, targetFor: targetFor, targetInfo: targetInfo, ASSESS_CFG: ASSESS_CFG, DOMAINS: DOMAINS, domainOf: domainOf, assess: assess, LEVELS: LEVELS, INC_KW: INC_KW, INC_CFG: INC_CFG, slotLabel: slotLabel
   };
@@ -1510,7 +1519,7 @@ function runSelfTests(XL) {
     mk({ 'ID báo hỏng': 'O2', 'Ngày báo hỏng': D(10, 6), 'Ngày hoàn thành': D(10, 8) })
   ]), {});
   var ro = run(old, d10, d10);
-  check('Phiếu báo hỏng trước 01/01/2026 không tính thời gian TB (cả tử và mẫu), không coi là thiếu dữ liệu', [null, 1, 1, 0, 2, 2], [prof(old, 'O1').sla.proc, ro.total.timed.length, ro.total.oldTime, ro.total.missingTime, ro.total.completed.length, ro.total.avg]);
+  check('Phiếu báo hỏng trước 01/01/2026 bị loại khỏi mọi chỉ tiêu (tiếp nhận, hoàn thành, thời gian TB), có cảnh báo khi nạp', [true, 1, 1, 0, 1, 2, true], [!prof(old, 'O1'), old.oldDropped, ro.total.timed.length, ro.total.missingTime, ro.total.completed.length, ro.total.avg, old.warnings.some(function (w) { return /trước 01\/01\/2026/.test(w); })]);
 
   /* 2. Ngưỡng không hẹn cho 5 nhóm: đúng ngưỡng đạt, vượt 1 giây quá hạn */
   var lim = [['CA', '9', 6], ['CB', '13', 12], ['DA', '1', 4], ['DB', '4', 5], ['DC', '8', 6]], rows = [];
@@ -3303,6 +3312,85 @@ window.__onView = function(id){ if (prevView) try { prevView(id); } catch(e){} i
 window.__CBP = { alertItems: alertItems, near: near, repeats: repeats, render: render, CFG: CFG };
 mount();
 if (visible() && A() && A().DS) render();
+})();
+</script>
+<script>
+/* ===== Sự cố theo chủng loại thiết bị đầu cuối (mọi nguyên nhân), so với số ONU đang dùng ===== */
+(function(){
+'use strict';
+if (window.claude && window.claude.use) return;
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var nf0 = new Intl.NumberFormat('vi-VN'), nf1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), nf2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+var A = function(){ return window.__APP; };
+var ONU = null, ONU_ERR = false, LAST = null, S = { sort: 'n', all: false };
+var sec = $('v-chung-loai'), box = null;
+function loadOnu(){
+  if (ONU || ONU_ERR) return;
+  fetch('du-lieu/chung-loai-onu.json', { cache: 'no-cache' }).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){ ONU = j; if (visible()) render(); }, function(){ ONU_ERR = true; if (visible()) render(); });
+}
+function typeCol(DS){ for (var i = 0; i < DS.headers.length; i++){ if (XL.norm(DS.headers[i]) === 'chủng loại thiết bị đầu cuối') return i; } return -1; }
+function data(){
+  var app = A(), RES = app && app.RES, DS = app && app.DS; if (!RES || RES.error || !DS) return null;
+  var ci = typeCol(DS); if (ci < 0) return { noCol: true };
+  var ST = app.ST, recv = RES.total.received, by = {}, known = 0, provs = {};
+  recv.forEach(function(p){
+    var v = ''; p.rows.some(function(r){ v = String(r.disp[ci] || '').trim(); return !!v; });
+    if (!v) return; known++; provs[p.prov] = 1;
+    var b = by[v] = by[v] || { name: v, ids: [], tb: [] };
+    b.ids.push(p.id);
+    if (p.causes.some(function(c){ return XL.domainOf(c.nhom, c.nn) === 'TB'; })) b.tb.push(p.id);
+  });
+  /* Số ONU đang dùng: chỉ cộng các tỉnh có phiếu đã gắn chủng loại trong phạm vi, để tỷ lệ cùng mẫu */
+  var base = {}, baseTot = 0, scope = Object.keys(provs);
+  if (ONU && ONU.tinh) scope.forEach(function(pv){ var t = ONU.tinh[pv] || {}; Object.keys(t).forEach(function(k){ base[k] = (base[k] || 0) + t[k]; baseTot += t[k]; }); });
+  var list = Object.keys(by).map(function(k){ var b = by[k], n = base[k] || 0; b.base = n; b.rate = n ? 1000 * b.ids.length / n : null; b.rateTb = n ? 1000 * b.tb.length / n : null; return b; });
+  var days = Math.max(1, Math.round((RES.E - RES.S) / 864e5));
+  return { list: list, known: known, recv: recv.length, baseTot: baseTot, provs: scope.length, days: days, period: app.periodText() };
+}
+function mount(){
+  if (!sec || box) return;
+  box = document.createElement('section'); box.className = 'panel xpanel clt'; box.id = 'cltPanel'; sec.appendChild(box);
+  var st = document.createElement('style');
+  st.textContent = '.clt{padding:14px 18px;margin-top:14px}.clt h3{margin:0 0 4px;font-size:16px}.clt .note-s{margin:4px 0 8px}.clt th[data-s]{cursor:pointer;text-decoration:underline dotted}.clt td.nm{white-space:nowrap}.clt .hi{color:var(--late);font-weight:600}';
+  document.head.appendChild(st);
+  box.addEventListener('click', function(e){
+    var t = e.target.closest('[data-s],[data-i],[data-all]'); if (!t) return; e.preventDefault();
+    if (t.dataset.s){ S.sort = t.dataset.s; render(); }
+    else if (t.dataset.all){ S.all = !S.all; render(); }
+    else if (t.dataset.i != null && LAST){ var x = LAST.sorted[+t.dataset.i], tb = t.dataset.k === 'tb'; if (x) A().showSet(tb ? x.tb : x.ids, (tb ? 'Lỗi thiết bị đầu cuối – ' : 'Sự cố – ') + x.name, 'Phiếu tiếp nhận trong kỳ của thuê bao dùng ONU chủng loại ' + x.name + (tb ? ', nguyên nhân thuộc nhóm thiết bị đầu cuối' : ''), 'ChungLoai'); }
+  });
+}
+function render(){
+  mount(); if (!box) return; loadOnu();
+  var d = data();
+  if (!d){ box.innerHTML = ''; return; }
+  if (d.noCol){ box.innerHTML = '<h3>Sự cố theo chủng loại thiết bị (mọi nguyên nhân)</h3><p class="note-s">Dữ liệu đang nạp chưa có cột “Chủng loại thiết bị đầu cuối”.</p>'; return; }
+  var key = { n: function(x){ return x.ids.length; }, tb: function(x){ return x.tb.length; }, base: function(x){ return x.base; }, rate: function(x){ return x.rate == null ? -1 : x.rate; }, rateTb: function(x){ return x.rateTb == null ? -1 : x.rateTb; } }[S.sort];
+  var sorted = d.list.slice().sort(function(a, b){ return key(b) - key(a) || b.ids.length - a.ids.length; });
+  LAST = { sorted: sorted };
+  var avg = d.baseTot ? 1000 * d.known / d.baseTot : null;
+  var rows = (S.all ? sorted : sorted.slice(0, 20)).map(function(x, i){
+    var hot = avg != null && x.rate != null && x.base >= 500 && x.rate >= 1.5 * avg;
+    return '<tr><td class="nm">' + esc(x.name) + '</td><td class="num"><a href="#" data-i="' + i + '" data-k="all">' + nf0.format(x.ids.length) + '</a></td><td class="num">' + nf1.format(100 * x.ids.length / Math.max(d.known, 1)) + '%</td><td class="num">' + (x.tb.length ? '<a href="#" data-i="' + i + '" data-k="tb">' + nf0.format(x.tb.length) + '</a>' : '0') + '</td><td class="num">' + (x.base ? nf0.format(x.base) : '—') + '</td><td class="num' + (hot ? ' hi' : '') + '"' + (hot ? ' title="Cao gấp ≥ 1,5 lần mức chung"' : '') + '>' + (x.rate == null ? '—' : nf2.format(x.rate)) + '</td><td class="num">' + (x.rateTb == null ? '—' : nf2.format(x.rateTb)) + '</td></tr>';
+  }).join('');
+  var th = function(k, t, tip){ return '<th class="num" data-s="' + k + '" title="' + esc(tip) + ' – bấm để sắp xếp">' + t + (S.sort === k ? ' ▼' : '') + '</th>'; };
+  box.innerHTML = '<h3>Sự cố theo chủng loại thiết bị đầu cuối (mọi nguyên nhân)</h3>'
+    + '<p class="note-s">Kỳ ' + esc(d.period) + ': ' + nf0.format(d.known) + '/' + nf0.format(d.recv) + ' phiếu tiếp nhận (' + nf1.format(100 * d.known / Math.max(d.recv, 1)) + '%) đã gắn được chủng loại ONU theo mã thuê bao (bảng ONU ngày 18–19/11/2026; phiếu T10–T11 chưa gắn được vì nguồn KPSC dùng mã thuê bao khác). '
+    + 'Tỷ lệ = số phiếu / 1.000 ONU cùng chủng loại đang dùng tại ' + d.provs + ' tỉnh có phiếu đã gắn chủng loại' + (ONU ? '' : (ONU_ERR ? ' (chưa đọc được tệp số ONU)' : ' (đang tải số ONU…)')) + '. Mức chung: <b>' + (avg == null ? '—' : nf2.format(avg)) + '</b> phiếu/1.000 ONU trong ' + d.days + ' ngày; ô đỏ là chủng loại có ≥ 500 ONU và tỷ lệ gấp ≥ 1,5 lần mức chung. Bấm số phiếu để xem danh sách.</p>'
+    + (sorted.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Chủng loại ONU</th>' + th('n', 'Phiếu sự cố', 'Mọi nguyên nhân') + '<th class="num">% phiếu</th>' + th('tb', 'Lỗi thiết bị đầu cuối', 'Nguyên nhân thuộc nhóm thiết bị đầu cuối') + th('base', 'Số ONU đang dùng', 'Từ BaoCaoChiTietOnu') + th('rate', 'Phiếu / 1.000 ONU', 'Mọi nguyên nhân') + th('rateTb', 'Lỗi TBĐC / 1.000 ONU', 'Nguyên nhân thiết bị đầu cuối') + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
+      + (sorted.length > 20 ? '<p class="note-s"><a href="#" data-all="1">' + (S.all ? 'Thu gọn' : 'Xem tất cả ' + sorted.length + ' chủng loại') + '</a></p>' : '') : '<p class="note-s">Không có phiếu nào trong kỳ đã gắn chủng loại.</p>');
+}
+function visible(){ return sec && sec.classList.contains('on'); }
+var dirty = true, timer = null;
+var prevHook = window.__onRender;
+window.__onRender = function(){ if (prevHook) prevHook.apply(this, arguments); dirty = true; if (visible()){ clearTimeout(timer); timer = setTimeout(function(){ dirty = false; render(); }, 80); } };
+var prevView = window.__onView;
+window.__onView = function(id){ if (prevView) try { prevView(id); } catch(e){} if (id === 'chung-loai' && (dirty || !box)){ dirty = false; render(); } };
+box || mount();
+if (visible() && A() && A().DS) render();
+window.__CLT = { data: data, render: render };
 })();
 </script>
 <script>

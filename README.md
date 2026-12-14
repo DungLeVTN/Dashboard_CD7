@@ -21,7 +21,7 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 
 ## Dữ liệu đang đăng
 
-`du-lieu/tong-hop.json.gz`: 676.156 phiếu XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026. Ngày dữ liệu 14/12/2026: tháng 12 tính từ 01/12 đến hết 13/12; phiếu báo hỏng và hoàn thành đến 07:21 ngày 14/12 vẫn được lưu để tính cảnh báo sắp đến hạn.
+`du-lieu/tong-hop.json.gz`: 676.121 phiếu (đã loại 35 phiếu báo hỏng trước 01/01/2026) XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026. Ngày dữ liệu 14/12/2026: tháng 12 tính từ 01/12 đến hết 13/12; phiếu báo hỏng và hoàn thành đến 07:21 ngày 14/12 vẫn được lưu để tính cảnh báo sắp đến hạn.
 
 - **T9–T11**: gộp từ 3 file (Fiber T9.10.11, KPSC full T10, KPSC T11 full), lọc trùng theo ID báo hỏng (596.158 dòng → 544.006 phiếu; mỗi ID giữ bản đã hoàn thành có ngày hoàn thành muộn nhất, nếu bằng nhau thì bản từ file mới hơn). Lưu ý: T9 chỉ có dữ liệu TP.HCM.
 - **T12 (01–13/12)**: 129.773 dòng từ file OneBSS (gồm 1.273 phiếu báo hỏng trước 01/12 của Hà Nội, TP.HCM, Đà Nẵng xử lý trong tháng 12; 481 phiếu trong số đó đã có trong T9–T11 nên thay bằng bản mới), gộp bằng `cong-cu/gop_onebss.py`. Cột "Đơn vị" theo 63 tỉnh cũ được quy về 34 tỉnh/thành (ví dụ Long An → TNH, Bình Dương → HCM). ID báo hỏng là số thứ tự riêng từng tỉnh: 8.585 phiếu OneBSS trùng số ID với phiếu khác tỉnh của T9–T11 (khác ngày báo hỏng, không phải trùng phiếu) nên được ghi ID dạng `<ID>_<Mã tỉnh>`. Nhóm nguyên nhân để trống ở nguồn IPCC được suy ra từ mã nguyên nhân. Hạng KH (CA/CB/DA/DB/DC) quy về một ID phân loại đại diện của nhóm; Tổng thời gian = Ngày hoàn thành − Ngày báo hỏng. File OneBSS không có Hẹn sửa từ và Mã báo hỏng.
@@ -31,6 +31,15 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú, nội dung báo hỏng, tên/email nhân viên, đơn vị xử lý, địa chỉ. Mã tỉnh theo danh mục 34 tỉnh mới (DLC trong file gốc đổi thành DLK – Đắk Lắk).
 
 Dữ liệu lớn nên lần đầu mở trang mất vài giây để tải và tính (khoảng 6 giây xử lý trên máy tính, cộng thời gian tải 18 MB); lần sau trình duyệt dùng lại bản đã tải nếu dữ liệu chưa đổi. Nên xem trên máy tính bằng Chrome hoặc Edge.
+
+## Quy tắc cố định: chỉ tính phiếu báo hỏng từ 01/01/2026
+
+Mọi chỉ tiêu trên dashboard (tiếp nhận, hoàn thành, tồn, tỷ lệ đúng hạn, thời gian xử lý TB, xếp hạng tỉnh, cảnh báo, trợ lý tra cứu, Báo cáo AI) **chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026**. Phiếu báo hỏng trước mốc này bị loại ở hai chỗ để lần cập nhật nào cũng giữ đúng:
+
+- `index.html`: hằng `DATA_FROM` trong bộ tính `XL`. Phiếu cũ bị loại ngay khi nạp (cả tệp chung lẫn file nhập bằng nút Nhập Excel), trang ghi cảnh báo số phiếu đã loại.
+- `cong-cu/gop_onebss.py`: hằng `DATA_FROM`. Phiếu cũ không được ghi vào `du-lieu/tong-hop.json.gz`.
+
+Đổi mốc thì sửa cả hai chỗ.
 
 ## Mục tiêu và xếp hạng tỉnh theo tháng
 
@@ -44,11 +53,17 @@ Menu **Xếp hạng tỉnh theo tháng** xếp hạng 34 tỉnh/thành theo từ
 
 ## Thời gian xử lý trung bình
 
-**Thời gian xử lý TB = Tổng giờ xử lý / Số phiếu hoàn thành trong kỳ.** Phiếu hoàn thành là phiếu có Ngày hoàn thành trong kỳ (tháng); giờ xử lý của mỗi phiếu = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận), không tính đến Hẹn sửa từ/Hẹn sửa đến. Chỉ tính phiếu có Ngày báo hỏng từ 01/01/2026; phiếu báo hỏng năm 2025 trở về trước không tính vào thời gian TB (cả tổng giờ và số phiếu), nhưng vẫn tính vào số phiếu hoàn thành, tồn và tỷ lệ đúng hạn. Hẹn sửa đến chỉ dùng để đánh giá đúng hạn (SLA). Công thức này dùng chung cho Tổng quan, theo tỉnh, theo ngày, cảnh báo, nhận xét, trợ lý tra cứu và Báo cáo AI.
+**Thời gian xử lý TB = Tổng giờ xử lý / Số phiếu hoàn thành trong kỳ.** Phiếu hoàn thành là phiếu có Ngày hoàn thành trong kỳ (tháng); giờ xử lý của mỗi phiếu = Ngày hoàn thành − Ngày báo hỏng (ngày tiếp nhận), không tính đến Hẹn sửa từ/Hẹn sửa đến. Phiếu báo hỏng trước 01/01/2026 đã bị loại khỏi mọi chỉ tiêu (xem quy tắc ở trên). Hẹn sửa đến chỉ dùng để đánh giá đúng hạn (SLA). Công thức này dùng chung cho Tổng quan, theo tỉnh, theo ngày, cảnh báo, nhận xét, trợ lý tra cứu và Báo cáo AI.
 
 ## Cảnh báo và nhận xét tự động
 
 Đầu trang có **Cảnh báo tự động** (tỉnh tụt hạng ≥ 5 bậc, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến) so với kỳ trước cùng độ dài. Mục Tổng quan có **Nhận xét tự động** về chỉ tiêu, xu hướng, xếp hạng, nguyên nhân chính, lỗi thiết bị đầu cuối. Trợ lý tra cứu trả lời thêm: cảnh báo, nhận xét, so sánh tỉnh, top tồn quá hạn, thời gian xử lý.
+
+## Chủng loại thiết bị đầu cuối theo thuê bao
+
+Mục **Chủng loại thiết bị** có thêm bảng **Sự cố theo chủng loại thiết bị đầu cuối (mọi nguyên nhân)**: mỗi chủng loại ONU có số phiếu sự cố, số phiếu lỗi thiết bị đầu cuối, số ONU đang dùng và tỷ lệ **phiếu / 1.000 ONU** (ô đỏ: chủng loại có ≥ 500 ONU và tỷ lệ gấp ≥ 1,5 lần mức chung). Bấm số phiếu để xem danh sách. Bảng “Theo chủng loại” của lỗi thiết bị đầu cuối cũng dùng cột này thay cho gợi ý từ khóa.
+
+Nguồn: file `BaoCaoChiTietOnu` từng tỉnh (Tỉnh/TP, Tên thuê bao, Loại Onu). `cong-cu/gop_onebss.py --onu <các file>` lập bảng tra thuê bao → chủng loại, lưu ở thư mục riêng ngoài repo (khóa là mã băm thuê bao), rồi ghi cột **Chủng loại thiết bị đầu cuối** cho mọi phiếu có mã thuê bao, kể cả phiếu sự cố mới ở các lần gộp sau. Repo chỉ có thêm `du-lieu/chung-loai-onu.json`: số ONU theo tỉnh và chủng loại, không có mã thuê bao. Gửi file ONU mới của tỉnh nào thì số liệu tỉnh đó được thay bằng file mới.
 
 ## Cảnh báo phiếu: sắp đến hạn và báo hỏng lặp
 
