@@ -37,3 +37,12 @@ test('lỗi OpenAI trả mã 502 kèm thông điệp', async () => {
   global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'Incorrect API key' } }) });
   await assert.rejects(ai.ADAPTERS.openai({ system: '', maxTokens: 1, tools: [], messages: [{ role: 'user', content: 'x' }] }), /502|Incorrect API key/);
 });
+
+test('origin: GitHub Pages, chữ hoa/dấu / cuối, và trang mở trên chính tên miền Vercel', () => {
+  const req = { headers: { host: 'dashboard-eight-tau.vercel.app' } };
+  assert.ok(ai.originOk('https://dunglevtn.github.io', req));
+  assert.ok(ai.originOk('https://DungLeVTN.github.io/', req));
+  assert.ok(ai.originOk('https://dashboard-eight-tau.vercel.app', req));
+  assert.ok(!ai.originOk('https://evil.example.com', req));
+  assert.ok(!ai.originOk('', req));
+});

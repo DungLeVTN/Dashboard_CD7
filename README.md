@@ -122,10 +122,10 @@ Các bước bật AI:
    | Biến | Giá trị |
    |---|---|
    | `AI_API_URL` | `https://api.openai.com/v1/chat/completions` (mặc định đã là địa chỉ này) |
-   | `AI_API_KEY` | Khóa `sk-...` tạo ở platform.openai.com, bật **Sensitive** |
+   | `AI_API_KEY` | Khóa `sk-...` tạo ở platform.openai.com, bật **Sensitive** (máy chủ cũng đọc tên `DashboardAI` nếu chưa có `AI_API_KEY`) |
    | `AI_MODEL` | Tên mô hình trong tài khoản OpenAI, ví dụ `gpt-4o` |
    | `AI_PROVIDER` | Bỏ trống (có khóa thì tự dùng `openai`); `mock` nếu chỉ muốn thử; `custom` cho nhà cung cấp khác |
-   | `AI_ALLOWED_ORIGINS` | `https://dunglevtn.github.io` (thêm địa chỉ khác nếu cần, cách nhau dấu phẩy) |
+   | `AI_ALLOWED_ORIGINS` | `https://dunglevtn.github.io` (thêm địa chỉ khác nếu cần, cách nhau dấu phẩy; không phân biệt chữ hoa, bỏ qua dấu `/` cuối). Trang mở thẳng trên tên miền Vercel của dự án luôn được phép |
    | `AI_RATE_PER_MIN` | Số lượt gọi tối đa mỗi phút cho một IP (mặc định 20) |
    | `AI_MAX_TOKENS` | Độ dài trả lời tối đa (mặc định 4000) |
 
