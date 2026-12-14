@@ -55,7 +55,7 @@ test('sai mật khẩu bị từ chối, đúng thì có token', async () => {
   const ok = await call(quanTri, { method: 'POST', body: { action: 'login', password: 'mat-khau-thu-123' } });
   assert.strictEqual(ok.status, 200); token = ok.json.token; assert.ok(token && ok.json.exp > Date.now());
   const st = await call(quanTri, { headers: { authorization: 'Bearer ' + token } });
-  assert.deepStrictEqual(st.json, { ready: { password: true, blob: true, uploadToken: true }, admin: true });
+  assert.deepStrictEqual(st.json, { ready: { password: true, blob: true, uploadToken: true, tokenVar: 'BLOB_READ_WRITE_TOKEN' }, admin: true });
 });
 test('token giả hoặc sửa đổi không dùng được', async () => {
   const forged = token.split('.')[0] + '.AAAA';
@@ -134,4 +134,13 @@ test('đăng nhập sai liên tục bị chặn', async () => {
   let last;
   for (let i = 0; i < 7; i++) last = await call(quanTri, { method: 'POST', body: { action: 'login', password: 'sai' }, headers: { 'x-forwarded-for': '9.9.9.9' } });
   assert.strictEqual(last.status, 429);
+});
+
+test('nhận khóa kho Blob khi đổi tiền tố biến', () => {
+  const L = require('../api/_lib');
+  const env = { DASHBOARD_READ_WRITE_TOKEN: 'vercel_blob_rw_abc_xyz', OTHER_READ_WRITE_TOKEN: 'khong-phai' };
+  assert.strictEqual(L.adoptBlobToken(env), 'DASHBOARD_READ_WRITE_TOKEN');
+  assert.strictEqual(env.BLOB_READ_WRITE_TOKEN, 'vercel_blob_rw_abc_xyz');
+  assert.strictEqual(L.adoptBlobToken({ BLOB_READ_WRITE_TOKEN: 'x' }), 'BLOB_READ_WRITE_TOKEN');
+  assert.strictEqual(L.adoptBlobToken({}), '');
 });

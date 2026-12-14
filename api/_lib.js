@@ -20,6 +20,16 @@
 'use strict';
 const crypto = require('crypto');
 
+/* Khi nối kho Blob mà đổi tiền tố biến (ví dụ DASHBOARD_READ_WRITE_TOKEN thay cho BLOB_READ_WRITE_TOKEN),
+   tìm biến *_READ_WRITE_TOKEN có khóa kho Blob rồi gán sang tên chuẩn để thư viện @vercel/blob dùng được. */
+function adoptBlobToken(env) {
+  if (env.BLOB_READ_WRITE_TOKEN) return 'BLOB_READ_WRITE_TOKEN';
+  const name = Object.keys(env).find(k => /_READ_WRITE_TOKEN$/.test(k) && /^vercel_blob_rw_/.test(String(env[k] || '')));
+  if (name) env.BLOB_READ_WRITE_TOKEN = env[name];
+  return name || '';
+}
+const BLOB_TOKEN_VAR = adoptBlobToken(process.env);
+
 const STATE_PATH = 'trang-thai.json';
 const DATA_PREFIX = 'du-lieu/';
 const KEEP_VERSIONS = 6;
@@ -227,5 +237,5 @@ module.exports = {
   STATE_PATH, DATA_PREFIX, KEEP_VERSIONS, FORBIDDEN_COLUMNS, REQUIRED_COLUMNS,
   httpError, wrap, send, readBody, clientIp, limited,
   login, verifyToken, isAdmin, requireAdmin, bearer,
-  store, setStore, blobConfigured, readState, updateState, emptyState, inspectDataHead
+  store, setStore, blobConfigured, adoptBlobToken, BLOB_TOKEN_VAR, readState, updateState, emptyState, inspectDataHead
 };
