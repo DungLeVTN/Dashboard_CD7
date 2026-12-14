@@ -21,10 +21,11 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 
 ## Dữ liệu đang đăng
 
-`du-lieu/tong-hop.json.gz`: 673.298 phiếu XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026 (T12 từ 01/12 đến 13/12/2026).
+`du-lieu/tong-hop.json.gz`: 676.156 phiếu XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026. Ngày dữ liệu 14/12/2026: tháng 12 tính từ 01/12 đến hết 13/12; phiếu báo hỏng và hoàn thành đến 07:21 ngày 14/12 vẫn được lưu để tính cảnh báo sắp đến hạn.
 
 - **T9–T11**: gộp từ 3 file (Fiber T9.10.11, KPSC full T10, KPSC T11 full), lọc trùng theo ID báo hỏng (596.158 dòng → 544.006 phiếu; mỗi ID giữ bản đã hoàn thành có ngày hoàn thành muộn nhất, nếu bằng nhau thì bản từ file mới hơn). Lưu ý: T9 chỉ có dữ liệu TP.HCM.
 - **T12 (01–13/12)**: 129.773 dòng từ file OneBSS (gồm 1.273 phiếu báo hỏng trước 01/12 của Hà Nội, TP.HCM, Đà Nẵng xử lý trong tháng 12; 481 phiếu trong số đó đã có trong T9–T11 nên thay bằng bản mới), gộp bằng `cong-cu/gop_onebss.py`. Cột "Đơn vị" theo 63 tỉnh cũ được quy về 34 tỉnh/thành (ví dụ Long An → TNH, Bình Dương → HCM). ID báo hỏng là số thứ tự riêng từng tỉnh: 8.585 phiếu OneBSS trùng số ID với phiếu khác tỉnh của T9–T11 (khác ngày báo hỏng, không phải trùng phiếu) nên được ghi ID dạng `<ID>_<Mã tỉnh>`. Nhóm nguyên nhân để trống ở nguồn IPCC được suy ra từ mã nguyên nhân. Hạng KH (CA/CB/DA/DB/DC) quy về một ID phân loại đại diện của nhóm; Tổng thời gian = Ngày hoàn thành − Ngày báo hỏng. File OneBSS không có Hẹn sửa từ và Mã báo hỏng.
+- **Cập nhật đến 07:21 ngày 14/12**: file "Báo cáo OneBSS" gồm 3 sheet: *Bc vùng* (17.571 phiếu hoàn thành 12–14/12), *18001166* và *IPCC* (9.479 phiếu báo hỏng 13–14/12, cả phiếu còn tồn). khoảng 24 nghìn phiếu đã có được cập nhật trạng thái/ngày hoàn thành, 2.858 phiếu mới được thêm. File này có cả tên khách hàng, địa chỉ, điện thoại, tên nhân viên: tất cả đã bỏ, chỉ giữ các cột như trên.
 - **Lưu ý T12**: phiếu báo hỏng trước 01/12 chỉ có trong file OneBSS cho Hà Nội, TP.HCM, Đà Nẵng. Ở các tỉnh khác, 4.479 phiếu tồn tại 01/12 chưa có thông tin hoàn thành trong tháng 12 và vẫn được tính là tồn, làm tỷ lệ đúng hạn T12 của các tỉnh này thấp hơn thực tế. Cần file OneBSS có các phiếu này để cập nhật.
 
 Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú, nội dung báo hỏng, tên/email nhân viên, đơn vị xử lý, địa chỉ. Mã tỉnh theo danh mục 34 tỉnh mới (DLC trong file gốc đổi thành DLK – Đắk Lắk).
@@ -48,6 +49,17 @@ Menu **Xếp hạng tỉnh theo tháng** xếp hạng 34 tỉnh/thành theo từ
 ## Cảnh báo và nhận xét tự động
 
 Đầu trang có **Cảnh báo tự động** (tỉnh tụt hạng ≥ 5 bậc, tỷ lệ đúng hạn dưới mục tiêu, tồn quá hạn tăng đột biến) so với kỳ trước cùng độ dài. Mục Tổng quan có **Nhận xét tự động** về chỉ tiêu, xu hướng, xếp hạng, nguyên nhân chính, lỗi thiết bị đầu cuối. Trợ lý tra cứu trả lời thêm: cảnh báo, nhận xét, so sánh tỉnh, top tồn quá hạn, thời gian xử lý.
+
+## Cảnh báo phiếu: sắp đến hạn và báo hỏng lặp
+
+Thanh **Cảnh báo tự động** có thêm hai mục, bấm **Xem danh sách chi tiết** để mở menu **Cảnh báo phiếu**:
+
+- **Phiếu sắp đến hạn xử lý**: phiếu chưa hoàn thành, chưa quá hạn, còn ≤ 1 giờ (chọn được 30 phút, 1 giờ, 2 giờ) đến hạn, tính tại **thời điểm dữ liệu mới nhất** (giờ của bản trích xuất OneBSS, không phải giờ máy người xem). Hạn xử lý theo cùng quy tắc SLA: có hẹn = Hẹn sửa đến + 2 giờ; không hẹn = Ngày báo hỏng + ngưỡng nhóm KH (CA 6, CB 12, DA 4, DB 5, DC 6 giờ). Danh sách có hạn xử lý, số phút còn lại; không phụ thuộc khoảng ngày đang chọn, có theo bộ lọc tỉnh/dịch vụ/nhóm KH.
+- **Báo hỏng lặp trong 7 ngày**: phiếu có Ngày báo hỏng trong kỳ đang chọn, mà cùng thuê bao (cùng tỉnh) đã có phiếu khác **hoàn thành** trong vòng 7 ngày (168 giờ) trước đó. Danh sách ghép từng phiếu lặp với phiếu trước (ID, ngày báo hỏng, ngày hoàn thành, cách nhau bao nhiêu giờ, nguyên nhân hai lần), số phiếu và tỷ lệ lặp theo tỉnh.
+
+Mỗi danh sách tải được CSV, lọc theo tỉnh, và mở được trong **Chi tiết phiếu** (bấm vào ID để xem phiếu). Trợ lý tra cứu cũng đọc được hai cảnh báo này.
+
+Báo hỏng lặp được tính khi gộp dữ liệu (`cong-cu/gop_onebss.py`) vì cần mã thuê bao: tệp dữ liệu công khai chỉ có cột **Báo hỏng lặp (ID phiếu trước)**, không có mã thuê bao. Mã thuê bao được băm bằng khóa bí mật và lưu ở thư mục riêng ngoài repo để các lần gộp sau nối tiếp được. T10–T11 nối theo `thuebao_id` của file KPSC, T12 theo mã thuê bao OneBSS; hai nguồn khác mã nên phiếu lặp vắt từ cuối T11 sang đầu T12 chưa nối được, T9 chưa có mã thuê bao. Cột BAOHONG_LAP của OneBSS dùng quy tắc khác nên không dùng.
 
 ## Tìm nhanh theo từ khóa
 

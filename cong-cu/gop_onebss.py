@@ -2,28 +2,39 @@
 """Gộp file xuất OneBSS (XLDV Fiber) vào du-lieu/tong-hop.json.gz.
 
 Cách dùng:
-    python3 cong-cu/gop_onebss.py <file_OneBSS.xlsx> <ngay_du_lieu dd/mm/yyyy> [--nhan "T12 01-13/12"]
+    python3 cong-cu/gop_onebss.py --ngay-du-lieu 14/12/2026 --rieng <thu_muc_rieng> file1.xlsx [file2.xlsx ...]
 
-Ngày dữ liệu là ngày sau ngày cuối có số liệu (file 01-13/12 thì ngày dữ liệu 14/12/2026).
+- Ngày dữ liệu: ngày chốt số liệu (00:00). File có số liệu đến sáng 14/12 vẫn đặt 14/12 để tháng 12
+  tính trọn ngày đến 13/12; phiếu báo hỏng sau mốc này vẫn được lưu (dùng cho cảnh báo sắp đến hạn).
+- Thư mục riêng (--rieng): KHÔNG nằm trong repo công khai. Lưu khóa bí mật và mã băm thuê bao theo
+  từng phiếu để tính báo hỏng lặp ở các lần gộp sau. Repo chỉ nhận ID phiếu trước, không nhận mã thuê bao.
+- Nhận hai dạng file:
+  A. Một sheet có cột BAOHONG_ID, Đơn vị, MA_TB, Ngày báo hỏng, NHOM_NN, NGUYENHAN_SUA… (bản tổng hợp tháng).
+  B. "Báo cáo OneBSS" nhiều sheet: "Bc vùng" (phiếu hoàn thành), "18001166", "IPCC" (phiếu tiếp nhận).
+  Các file/sheet được xử lý theo thứ tự đưa vào; bản sau thắng khi bằng nhau.
 
 Quy tắc:
-- Ánh xạ cột OneBSS sang 14 cột của bộ dữ liệu chung (xem COLS bên dưới).
-- Ẩn danh: bỏ MA_TB, NOIDUNG_BH, DONVI_XL_CUOI, phần ghi chú tự do trong NGUYENHAN_SUA
-  (chỉ giữ tên nguyên nhân chuẩn), các cột lọc nội bộ của OneBSS.
-- Mã tỉnh: cột "Đơn vị" theo 63 tỉnh cũ, quy về 34 tỉnh/thành từ 01/7/2025.
-- Lọc trùng theo ID báo hỏng: cùng ID và cùng Ngày báo hỏng là cùng phiếu, giữ bản đã hoàn thành
-  có Ngày hoàn thành muộn nhất (bằng nhau thì bản từ file mới hơn).
-  ID báo hỏng là số thứ tự riêng của từng tỉnh nên hai tỉnh có thể trùng số: cùng ID nhưng khác
-  Ngày báo hỏng là hai phiếu khác nhau, phiếu mới được ghi ID dạng "<ID>_<Mã tỉnh>".
-- Nhóm nguyên nhân để trống trong OneBSS (nguồn IPCC) được suy ra từ mã nguyên nhân.
+- Ẩn danh: bỏ mã/tên thuê bao, hợp đồng, địa chỉ, điện thoại, nội dung báo hỏng, tên/mã nhân viên, đơn vị
+  xử lý, phần ghi chú tự do trong nguyên nhân (chỉ giữ tên nguyên nhân chuẩn).
+- Mã tỉnh: 63 tỉnh cũ quy về 34 tỉnh/thành từ 01/7/2025.
+- Lọc trùng: cùng ID báo hỏng và cùng Ngày báo hỏng là cùng phiếu, giữ bản đã hoàn thành có Ngày hoàn thành
+  muộn nhất (bằng nhau thì bản sau). ID là số thứ tự riêng của từng tỉnh cũ nên có thể trùng: cùng ID khác
+  Ngày báo hỏng là phiếu khác, ghi ID dạng "<ID>_<Mã tỉnh>" (thêm số nếu vẫn trùng).
+- Nhóm nguyên nhân để trống được suy ra từ mã/tên nguyên nhân.
+- Báo hỏng lặp: phiếu báo hỏng trong vòng 7 ngày (168 giờ) sau khi một phiếu khác của cùng thuê bao (cùng tỉnh)
+  hoàn thành.
+  Cột "Báo hỏng lặp (ID phiếu trước)" ghi ID phiếu hoàn thành gần nhất đó.
 """
 import argparse
 import collections
 import datetime as dt
 import gzip
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import sys
 import time
 
@@ -32,12 +43,12 @@ import openpyxl
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'du-lieu', 'tong-hop.json.gz')
 TZ = dt.timezone(dt.timedelta(hours=7))
+REPEAT_HOURS = 7 * 24
 
-# 63 tỉnh cũ -> mã 34 tỉnh/thành (Nghị quyết 202/2025/QH15, hiệu lực 01/7/2025)
 OLD_TO_NEW = {
     'Hà Nội': 'HNI', 'TP Hồ Chí Minh': 'HCM', 'TP.HCM': 'HCM', 'TP. Hồ Chí Minh': 'HCM', 'Bình Dương': 'HCM', 'Bà Rịa - Vũng Tàu': 'HCM',
     'Hải Phòng': 'HPG', 'Hải Dương': 'HPG', 'Đà Nẵng': 'DNG', 'Quảng Nam': 'DNG',
-    'Cần Thơ': 'CTO', 'Sóc Trăng': 'CTO', 'Hậu Giang': 'CTO', 'Thừa Thiên Huế': 'HUE',
+    'Cần Thơ': 'CTO', 'Sóc Trăng': 'CTO', 'Hậu Giang': 'CTO', 'Thừa Thiên Huế': 'HUE', 'Huế': 'HUE',
     'Lai Châu': 'LCU', 'Điện Biên': 'DBN', 'Sơn La': 'SLA', 'Lạng Sơn': 'LSN', 'Quảng Ninh': 'QNH',
     'Thanh Hoá': 'THA', 'Thanh Hóa': 'THA', 'Nghệ An': 'NAN', 'Hà Tĩnh': 'HTH', 'Cao Bằng': 'CBG',
     'Tuyên Quang': 'TQG', 'Hà Giang': 'TQG', 'Lào Cai': 'LCI', 'Yên Bái': 'LCI',
@@ -54,151 +65,307 @@ OLD_TO_NEW = {
 CODES34 = set(OLD_TO_NEW.values())
 assert len(CODES34) == 34
 
-# Hạng KH -> ID phân loại khách hàng đại diện (mã phổ biến nhất của nhóm trong dữ liệu cũ).
-# Dashboard chỉ dùng nhóm (CA/CB/DA/DB/DC) để tính ngưỡng SLA.
+# Nhóm KH -> ID phân loại đại diện; mã con (CB3...) -> ID theo bảng PMAP của dashboard
 HANG_TO_PID = {'CA': '9', 'CB': '15', 'DA': '1', 'DB': '4', 'DC': '8'}
+SUB_TO_PID = {'DA1': '1', 'DA2': '2', 'DA3': '3', 'DB1': '4', 'DB2': '6', 'DB3': '7', 'DC2': '8', 'CA1': '9', 'CA2': '10',
+              'CA3': '11', 'CA4': '12', 'CB1': '13', 'CB2': '14', 'CB3': '15', 'CB4': '16', 'DC1': '17'}
 
-HEADERS = ['Trạng Thái', 'Dịch vụ', 'Mã tỉnh', 'ID báo hỏng', 'Mã báo hỏng', 'Trạng thái báo hỏng',
-           'Ngày báo hỏng', 'Ngày hoàn thành', 'Hẹn sửa từ', 'Hẹn sửa đến', 'Tổng thời gian',
-           'Nhóm nguyên nhân', 'Nguyên nhân', 'ID phân loại khách hàng']
+BASE_HEADERS = ['Trạng Thái', 'Dịch vụ', 'Mã tỉnh', 'ID báo hỏng', 'Mã báo hỏng', 'Trạng thái báo hỏng',
+                'Ngày báo hỏng', 'Ngày hoàn thành', 'Hẹn sửa từ', 'Hẹn sửa đến', 'Tổng thời gian',
+                'Nhóm nguyên nhân', 'Nguyên nhân', 'ID phân loại khách hàng']
+LAP_COL = 'Báo hỏng lặp (ID phiếu trước)'
+HEADERS = BASE_HEADERS + [LAP_COL]
 CAUSE_RE = re.compile(r'^\s*\[(\d+)\]\s*(.*)$', re.S)
+FMT = '%d/%m/%Y %H:%M:%S'
 
 
 def fmt(d):
-    return d.strftime('%d/%m/%Y %H:%M:%S') if d else ''
+    return d.strftime(FMT) if d else ''
 
 
-def parse_vn(s):
-    return dt.datetime.strptime(s, '%d/%m/%Y %H:%M:%S') if s else None
+def pdate(v):
+    """datetime hoặc chuỗi 'dd/mm/yyyy HH:MM:SS' / 'yyyy-mm-dd HH:MM:SS'; 'None' và rỗng -> None."""
+    if v is None:
+        return None
+    if isinstance(v, dt.datetime):
+        return v
+    s = str(v).strip()
+    if not s or s == 'None':
+        return None
+    for f in (FMT, '%Y-%m-%d %H:%M:%S', '%d/%m/%Y %H:%M', '%d/%m/%Y'):
+        try:
+            return dt.datetime.strptime(s, f)
+        except ValueError:
+            pass
+    raise ValueError('Ngày sai định dạng: %r' % s)
+
+
+def clean(v):
+    s = '' if v is None else str(v).strip()
+    return '' if s == 'None' else s
+
+
+class Causes:
+    """Chuẩn hóa nguyên nhân và suy ra nhóm nguyên nhân."""
+
+    def __init__(self, old_rows):
+        self.groups = {r[11] for r in old_rows if r[11]}
+        self.names = {r[12] for r in old_rows if r[12]}
+        self.name_group = collections.defaultdict(collections.Counter)
+        for r in old_rows:
+            if r[12] and r[11]:
+                self.name_group[r[12]][r[11]] += 1
+        self.code_group = collections.defaultdict(collections.Counter)
+
+    def parse(self, text):
+        """'[595] Tên - ghi chú' -> (mã, tên chuẩn)."""
+        m = CAUSE_RE.match(clean(text))
+        if not m:
+            return '', ''
+        code, rest = m.group(1), m.group(2)
+        cands = [k for k in self.names if rest.startswith(k)]
+        return code, (max(cands, key=len) if cands else rest.split(' - ')[0].strip())
+
+    def learn(self, code, name, nhom):
+        if nhom in self.groups:
+            if code:
+                self.code_group[code][nhom] += 1
+            if name:
+                self.name_group[name][nhom] += 1
+
+    def group(self, code, name, nhom):
+        if nhom in self.groups:
+            return nhom, False
+        if code and self.code_group.get(code):
+            return self.code_group[code].most_common(1)[0][0], True
+        if name in self.name_group:
+            return self.name_group[name].most_common(1)[0][0], True
+        if nhom:
+            g = next((k for k in sorted(self.groups, key=len, reverse=True) if nhom.startswith(k)), '')
+            return g, bool(g)
+        return '', False
+
+
+def prov_of(name):
+    p = OLD_TO_NEW.get(clean(name))
+    if not p:
+        sys.exit('Không ánh xạ được tỉnh: %r' % name)
+    return p
+
+
+def read_sheets(path):
+    wb = openpyxl.load_workbook(path, read_only=True)
+    for ws in wb.worksheets:
+        it = ws.iter_rows(values_only=True)
+        try:
+            h = [clean(x) for x in next(it)]
+        except StopIteration:
+            continue
+        rows = [r for r in it if any(v is not None for v in r)]
+        yield ws.title, h, rows
+
+
+def records(path, causes):
+    """Đọc một file, trả về danh sách bản ghi trung gian (dict)."""
+    out = []
+    for title, h, rows in read_sheets(path):
+        ix = {c: i for i, c in enumerate(h)}
+
+        def g(r, c):
+            return r[ix[c]] if c in ix and ix[c] < len(r) else None
+        if 'BAOHONG_ID' not in ix:
+            continue
+        if 'Đơn vị' in ix:
+            kind = 'A'
+        elif 'GIO_BH' in ix:
+            kind = 'VUNG'
+        elif 'TEN_PHANVUNG' in ix and 'NGAY_BH' in ix:
+            kind = 'KENH'
+        else:
+            continue
+        n0 = len(out)
+        for r in rows:
+            rid = clean(g(r, 'BAOHONG_ID'))
+            if not rid:
+                continue
+            if kind == 'A':
+                prov = prov_of(g(r, 'Đơn vị'))
+                bh, ht, hden = pdate(g(r, 'Ngày báo hỏng')), pdate(g(r, 'Ngày hoàn thành')), pdate(g(r, 'Hẹn sửa đến'))
+                code, name = causes.parse(g(r, 'NGUYENHAN_SUA'))
+                nhom = clean(g(r, 'NHOM_NN'))
+                pid = HANG_TO_PID.get(clean(g(r, 'Hạng KH')), '')
+                tt = clean(g(r, 'TRANGTHAI_BH'))
+                sub = clean(g(r, 'MA_TB'))
+            elif kind == 'VUNG':
+                prov = prov_of(g(r, 'TEN_PHANVUNG'))
+                bh = pdate(clean(g(r, 'NGAY_BH')) + ' ' + clean(g(r, 'GIO_BH')))
+                ht = pdate(clean(g(r, 'NGAY_HT')) + ' ' + clean(g(r, 'GIO_HT'))) if clean(g(r, 'NGAY_HT')) else None
+                hden = pdate(g(r, 'THOIGIAN_KH_HEN'))
+                code, name = '', clean(g(r, 'NGUYENNHAN'))
+                nhom = ''
+                pl = clean(g(r, 'PLKH'))
+                pid = SUB_TO_PID.get(pl) or HANG_TO_PID.get(pl[:2], '')
+                tt = ''
+                sub = clean(g(r, 'USER_NAME'))
+            else:
+                prov = prov_of(g(r, 'TEN_PHANVUNG'))
+                bh, ht, hden = pdate(g(r, 'NGAY_BH')), pdate(g(r, 'NGAY_HT')), pdate(g(r, 'HENSUADEN'))
+                code, name = causes.parse(g(r, 'NGUYENHAN_SUA'))
+                nhom = clean(g(r, 'NHOM_NN'))
+                pid = HANG_TO_PID.get(clean(g(r, 'PHANLOAI_KH')), '')
+                tt = clean(g(r, 'TRANGTHAI_BH'))
+                sub = clean(g(r, 'MA_TB'))
+            if bh is None:
+                continue
+            causes.learn(code, name, nhom)
+            out.append({'id': rid, 'prov': prov, 'bh': bh, 'ht': ht, 'hden': hden, 'code': code, 'name': name,
+                        'nhom': nhom, 'pid': pid, 'tt': tt, 'sub': sub.lower()})
+        print('  %s / %s (%s): %d dòng' % (os.path.basename(path), title, kind, len(out) - n0))
+    return out
+
+
+def to_row(x, causes, stat):
+    nhom, inferred = causes.group(x['code'], x['name'], x['nhom'])
+    if x['nhom'] not in causes.groups:
+        stat['nhom_suy_ra' if inferred else 'nhom_trong'] += 1
+    ht, bh = x['ht'], x['bh']
+    return ['Hoàn thành' if ht else 'Tồn', 'FIBER', x['prov'], x['id'], '', x['tt'], fmt(bh), fmt(ht), '', fmt(x['hden']),
+            '%.2f' % ((ht - bh).total_seconds() / 3600) if ht else '', nhom, x['name'], x['pid'], '']
+
+
+def load_private(folder):
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, 'thue-bao-theo-phieu.json.gz')
+    if os.path.exists(path):
+        d = json.load(gzip.open(path, 'rt', encoding='utf-8'))
+    else:
+        d = {'secret': secrets.token_hex(32), 'sub': {}}
+    return path, d
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('xlsx')
-    ap.add_argument('ngay_du_lieu')
-    ap.add_argument('--nhan', default='OneBSS')
+    ap.add_argument('files', nargs='+')
+    ap.add_argument('--ngay-du-lieu', required=True, help='dd/mm/yyyy')
+    ap.add_argument('--rieng', required=True, help='Thư mục riêng (ngoài repo) giữ mã băm thuê bao')
+    ap.add_argument('--nhan', default='')
+    ap.add_argument('--vao', default=DATA)
     ap.add_argument('--ra', default=DATA)
+    ap.add_argument('--kpsc', nargs='*', default=[], help='File KPSC (cột thuebao_id) để bổ sung khóa thuê bao cho phiếu cũ')
     a = ap.parse_args()
-    data_date = dt.datetime.strptime(a.ngay_du_lieu, '%d/%m/%Y').replace(tzinfo=TZ)
-    data_ms = int(data_date.timestamp() * 1000)
+    data_ms = int(dt.datetime.strptime(a.ngay_du_lieu, '%d/%m/%Y').replace(tzinfo=TZ).timestamp() * 1000)
 
-    base = json.load(gzip.open(DATA, 'rt', encoding='utf-8'))
-    assert base['aoa'][0] == HEADERS, 'Cột của bộ dữ liệu chung đã đổi'
-    old = base['aoa'][1:]
-    src = base['src']
-    known_groups = {r[11] for r in old if r[11]}
-    known_causes = {r[12] for r in old if r[12]}
-    name_group = collections.defaultdict(collections.Counter)
-    for r in old:
-        if r[12] and r[11]:
-            name_group[r[12]][r[11]] += 1
+    base = json.load(gzip.open(a.vao, 'rt', encoding='utf-8'))
+    assert base['aoa'][0][:len(BASE_HEADERS)] == BASE_HEADERS, 'Cột của bộ dữ liệu chung đã đổi'
+    rows = [list(r[:len(BASE_HEADERS)]) + [''] for r in base['aoa'][1:]]
+    srcs = list(base['src'])
+    causes = Causes(rows)
+    priv_path, priv = load_private(a.rieng)
+    key = priv['secret'].encode()
 
-    ws = openpyxl.load_workbook(a.xlsx, read_only=True).worksheets[0]
-    it = ws.iter_rows(values_only=True)
-    h = list(next(it))
-    ix = {c: i for i, c in enumerate(h)}
-    need = ['BAOHONG_ID', 'Đơn vị', 'Dịch vụ', 'TRANGTHAI_BH', 'Ngày báo hỏng', 'Ngày hoàn thành',
-            'Hẹn sửa đến', 'Hạng KH', 'NHOM_NN', 'NGUYENHAN_SUA']
-    miss = [c for c in need if c not in ix]
-    if miss:
-        sys.exit('Thiếu cột: ' + ', '.join(miss))
-    raw = [r for r in it if r[ix['BAOHONG_ID']] not in (None, '')]
+    def hsub(s):
+        return hmac.new(key, s.encode(), hashlib.sha256).hexdigest()[:20]
+    subs = priv['sub']
 
-    # Mã nguyên nhân -> tên chuẩn, nhóm (từ các dòng có NHOM_NN đơn)
-    code_group = collections.defaultdict(collections.Counter)
-    parsed = []
-    for r in raw:
-        m = CAUSE_RE.match(str(r[ix['NGUYENHAN_SUA']] or ''))
-        code = name = ''
-        if m:
-            code, rest = m.group(1), m.group(2)
-            cands = [k for k in known_causes if rest.startswith(k)]
-            name = max(cands, key=len) if cands else rest.split(' - ')[0].strip()
-        nhom = str(r[ix['NHOM_NN']] or '').strip()
-        if code and nhom in known_groups:
-            code_group[code][nhom] += 1
-        parsed.append((code, name, nhom))
+    if a.kpsc:
+        by = {(r[3].split('_')[0], r[6]): r[3] for r in rows}
+        n = 0
+        for f in a.kpsc:
+            ws = openpyxl.load_workbook(f, read_only=True).worksheets[0]
+            it = ws.iter_rows(values_only=True)
+            ix = {c: i for i, c in enumerate(next(it))}
+            for r in it:
+                rid = by.get((clean(r[ix['baohong_id']]), clean(r[ix['ngay_bh']])))
+                tb = clean(r[ix['thuebao_id']])
+                if rid and tb and rid not in subs:
+                    # thuebao_id là số riêng của từng tỉnh: gắn mã tỉnh để không nhầm thuê bao khác tỉnh
+                    subs[rid] = hsub('kpsc:' + clean(r[ix['matinh']]) + ':' + tb)
+                    n += 1
+        print('Khóa thuê bao từ KPSC:', n)
+
+    recs = []
+    for f in a.files:
+        recs += records(f, causes)
 
     stat = collections.Counter()
-    new_rows = []
-    for r, (code, name, nhom) in zip(raw, parsed):
-        dv = r[ix['Đơn vị']]
-        prov = OLD_TO_NEW.get(dv)
-        if not prov:
-            sys.exit('Không ánh xạ được Đơn vị: %r' % dv)
-        if nhom not in known_groups:
-            g = ''
-            if code and code_group.get(code):
-                g = code_group[code].most_common(1)[0][0]
-            elif name in name_group:
-                g = name_group[name].most_common(1)[0][0]
-            elif nhom:
-                g = next((k for k in sorted(known_groups, key=len, reverse=True) if nhom.startswith(k)), '')
-            stat['nhom_suy_ra' if g else 'nhom_trong'] += 1
-            nhom = g
-        bh, ht, hden = r[ix['Ngày báo hỏng']], r[ix['Ngày hoàn thành']], r[ix['Hẹn sửa đến']]
-        tong = '%.2f' % ((ht - bh).total_seconds() / 3600) if ht else ''
-        new_rows.append([
-            'Hoàn thành' if ht else 'Tồn', 'FIBER', prov, str(r[ix['BAOHONG_ID']]).strip(), '',
-            str(r[ix['TRANGTHAI_BH']] or ''), fmt(bh), fmt(ht), '', fmt(hden), tong,
-            nhom, name, HANG_TO_PID.get(str(r[ix['Hạng KH']] or '').strip(), ''),
-        ])
-
-    # Lọc trùng
-    rows = [list(x) for x in old]
-    srcs = list(src)
-    by_id = {}
-    for i, x in enumerate(rows):
-        by_id.setdefault(x[3], []).append(i)
+    index, used = {}, set()
+    for i, r in enumerate(rows):
+        index[(r[3].split('_')[0], r[6])] = i
+        used.add(r[3])
 
     def better(n, o):
-        nh, oh = parse_vn(n[7]), parse_vn(o[7])
-        if nh and not oh:
-            return True
-        if oh and not nh:
-            return False
+        nh, oh = pdate(n[7]), pdate(o[7])
         if nh and oh:
-            return nh >= oh   # bằng nhau: file mới hơn thắng
-        return True
+            return nh >= oh
+        return bool(nh) or not oh
 
-    for x in new_rows:
-        rid = x[3]
-        same = [i for i in by_id.get(rid, []) + by_id.get(rid + '_' + x[2], []) if rows[i][6] == x[6]]
-        if same:
-            i = same[0]
-            x[3] = rows[i][3]
-            if better(x, rows[i]):
-                rows[i], srcs[i] = x, data_ms
-                stat['thay_ban_cu'] += 1
+    for x in recs:
+        row = to_row(x, causes, stat)
+        k = (x['id'], row[6])
+        if k in index:
+            i = index[k]
+            row[3] = rows[i][3]
+            if better(row, rows[i]):
+                rows[i], srcs[i] = row, data_ms
+                stat['cap_nhat'] += 1
             else:
                 stat['giu_ban_cu'] += 1
-            continue
-        if rid in by_id:
-            x[3] = rid + '_' + x[2]
-            stat['doi_id_trung_tinh_khac'] += 1
-            if x[3] in by_id:
-                sys.exit('ID trùng sau khi thêm mã tỉnh: ' + x[3])
-        by_id.setdefault(x[3], []).append(len(rows))
-        rows.append(x)
-        srcs.append(data_ms)
-        stat['them_moi'] += 1
+        else:
+            if x['id'] in used:
+                cand, n = x['id'] + '_' + x['prov'], 2
+                while cand in used:
+                    cand, n = '%s_%s%d' % (x['id'], x['prov'], n), n + 1
+                row[3] = cand
+                stat['doi_id_trung_so'] += 1
+            used.add(row[3])
+            index[k] = len(rows)
+            rows.append(row)
+            srcs.append(data_ms)
+            stat['them_moi'] += 1
+        if x['sub']:
+            subs[row[3]] = hsub(x['prov'] + ':' + x['sub'])
 
-    ids = [x[3] for x in rows]
+    ids = [r[3] for r in rows]
     assert len(ids) == len(set(ids)), 'Còn ID trùng'
-    assert all(x[2] in CODES34 for x in rows)
+    assert all(r[2] in CODES34 for r in rows)
 
-    files = base['files'] + [{'id': 'onebss-' + data_date.strftime('%Y%m%d'), 'name': 'OneBSS %s (lọc trùng, ẩn danh)' % a.nhan,
+    # Báo hỏng lặp: trong 7 ngày sau khi phiếu khác của cùng thuê bao hoàn thành
+    pos = {r[3]: i for i, r in enumerate(rows)}
+    by_sub = collections.defaultdict(list)
+    for rid, h in subs.items():
+        if rid in pos:
+            by_sub[h].append(pos[rid])
+    nlap = 0
+    for lst in by_sub.values():
+        if len(lst) < 2:
+            continue
+        t = [(pdate(rows[i][6]), pdate(rows[i][7]), i) for i in lst]
+        for bh, _, i in t:
+            best = None
+            for _, ht2, j in t:
+                if j == i or ht2 is None or ht2 > bh:
+                    continue
+                if (bh - ht2).total_seconds() <= REPEAT_HOURS * 3600 and (best is None or ht2 > best[0]):
+                    best = (ht2, j)
+            if best:
+                rows[i][-1] = rows[best[1]][3]
+                nlap += 1
+    stat['bao_hong_lap_7_ngay'] = nlap
+
+    files = base['files'] + [{'id': 'onebss-%d' % int(time.time()),
+                              'name': 'OneBSS %s (lọc trùng, ẩn danh)' % (a.nhan or ', '.join(os.path.basename(f) for f in a.files)),
                               'dataDate': data_ms, 'uploadedAt': int(time.time() * 1000)}]
     out = dict(base)
-    out.update({
-        'fileName': 'Dữ liệu XLDV Fiber T9–T%d/2026 (đã lọc trùng)' % (data_date - dt.timedelta(days=1)).month,
-        'aoa': [HEADERS] + rows, 'dd': [], 'src': srcs, 'files': files, 'dataDate': max(base['dataDate'], data_ms),
-    })
+    last_month = (dt.datetime.fromtimestamp(data_ms / 1000, TZ) - dt.timedelta(days=1)).month
+    out.update({'fileName': 'Dữ liệu XLDV Fiber T9–T%d/2026 (đã lọc trùng)' % last_month,
+                'aoa': [HEADERS] + rows, 'dd': [], 'src': srcs, 'files': files, 'dataDate': max(base['dataDate'], data_ms)})
     with gzip.open(a.ra, 'wt', encoding='utf-8', compresslevel=9) as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    print('Dòng OneBSS:', len(raw))
+    priv['sub'] = {k: v for k, v in subs.items() if k in pos}
+    with gzip.open(priv_path, 'wt', encoding='utf-8') as f:
+        json.dump(priv, f, separators=(',', ':'))
     print('Kết quả:', dict(stat))
-    print('Tổng phiếu:', len(rows))
+    print('Tổng phiếu:', len(rows), '· có khóa thuê bao:', len(priv['sub']))
 
 
 if __name__ == '__main__':
