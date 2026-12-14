@@ -1455,6 +1455,50 @@ var XL = (function () {
 if (typeof module !== 'undefined') module.exports = XL;
 </script>
 <script>/* ===== Đọc tệp Excel/CSV bằng SheetJS -> mảng dòng, rồi XL.loadAOA ===== */
+/* Bản xuất OneBSS / bản lọc trùng (cột BAOHONG_ID hoặc "ID báo hỏng (BAOHONG_ID)", Đơn vị, NGUYENHAN_SUA, Hạng KH…):
+   đổi sang đúng cột của dashboard trước khi đọc. Chỉ giữ cột cần cho chỉ tiêu; bỏ mã thuê bao, nội dung báo hỏng, đơn vị xử lý
+   và ghi chú trong nguyên nhân. Tên tỉnh cũ (63 tỉnh) đổi sang mã tỉnh mới (34). Bỏ dịch vụ không thuộc Fiber (DTCD, MYTV, IMS). */
+var ONEBSS_MAP = {"P":{"Hà Nội":"HNI","TP Hồ Chí Minh":"HCM","TP.HCM":"HCM","TP. Hồ Chí Minh":"HCM","Bình Dương":"HCM","Bà Rịa - Vũng Tàu":"HCM","Hải Phòng":"HPG","Hải Dương":"HPG","Đà Nẵng":"DNG","Quảng Nam":"DNG","Cần Thơ":"CTO","Sóc Trăng":"CTO","Hậu Giang":"CTO","Thừa Thiên Huế":"HUE","Huế":"HUE","Lai Châu":"LCU","Điện Biên":"DBN","Sơn La":"SLA","Lạng Sơn":"LSN","Quảng Ninh":"QNH","Thanh Hoá":"THA","Thanh Hóa":"THA","Nghệ An":"NAN","Hà Tĩnh":"HTH","Cao Bằng":"CBG","Tuyên Quang":"TQG","Hà Giang":"TQG","Lào Cai":"LCI","Yên Bái":"LCI","Thái Nguyên":"TNN","Bắc Kạn":"TNN","Phú Thọ":"PTO","Vĩnh Phúc":"PTO","Hòa Bình":"PTO","Hoà Bình":"PTO","Bắc Ninh":"BNH","Bắc Giang":"BNH","Hưng Yên":"HYN","Thái Bình":"HYN","Ninh Bình":"NBH","Hà Nam":"NBH","Nam Định":"NBH","Quảng Trị":"QTI","Quảng Bình":"QTI","Quảng Ngãi":"QNI","Kon Tum":"QNI","Gia Lai":"GLI","Bình Định":"GLI","Khánh Hoà":"KHA","Khánh Hòa":"KHA","Ninh Thuận":"KHA","Lâm Đồng":"LDG","Đắk Nông":"LDG","Bình Thuận":"LDG","Đắk Lắk":"DLK","Phú Yên":"DLK","Đồng Nai":"DNI","Bình Phước":"DNI","Tây Ninh":"TNH","Long An":"TNH","Vĩnh Long":"VLG","Bến Tre":"VLG","Trà Vinh":"VLG","Đồng Tháp":"DTP","Tiền Giang":"DTP","Cà Mau":"CMU","Bạc Liêu":"CMU","An Giang":"AGG","Kiên Giang":"AGG"},"H":{"CA":"9","CB":"15","DA":"1","DB":"4","DC":"8"},"S":{"DA1":"1","DA2":"2","DA3":"3","DB1":"4","DB2":"6","DB3":"7","DC2":"8","CA1":"9","CA2":"10","CA3":"11","CA4":"12","CB1":"13","CB2":"14","CB3":"15","CB4":"16","DC1":"17"}};
+var ONEBSS_NON_FIBER = { DTCD: 1, MYTV: 1, IMS: 1 };
+function normalizeOneBSS(aoa, disp, knownCauses){
+  var dk = function(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9_]+/g, ' ').trim(); };
+  var hi = -1, H = null;
+  for (var i = 0; i < Math.min(aoa.length, 10); i++){
+    var h = (aoa[i] || []).map(dk);
+    if (h.some(function(x){ return x === 'baohong id' || x === 'baohong_id' || x === 'id bao hong baohong_id'; }) && (h.indexOf('don vi') >= 0 || h.indexOf('ten_phanvung') >= 0) && (h.indexOf('nguyenhan_sua') >= 0 || h.indexOf('nhom_nn') >= 0)){ hi = i; H = h; break; }
+  }
+  if (hi < 0) return null;
+  var col = function(){ for (var a = 0; a < arguments.length; a++){ var j = H.indexOf(arguments[a]); if (j >= 0) return j; } return -1; };
+  var C = { id: col('id bao hong baohong_id', 'baohong_id', 'baohong id'), prov: col('don vi', 'ten_phanvung'), code: col('ma bao hong', 'ma_baohong'), svc: col('dich vu', 'dichvu'),
+    st: col('trangthai_bh', 'trang thai bao hong'), bh: col('ngay bao hong', 'ngay_bh'), ht: col('ngay hoan thanh', 'ngay_ht'), hden: col('hen sua den', 'hensuaden'),
+    nhom: col('nhom_nn', 'nhom nguyen nhan'), nn: col('nguyenhan_sua', 'nguyen nhan'), hang: col('hang kh', 'phanloai_kh') };
+  var PM = {}; Object.keys(ONEBSS_MAP.P).forEach(function(k){ PM[dk(k)] = ONEBSS_MAP.P[k]; });
+  var CODES = {}; (typeof window !== 'undefined' && window.__PROVINCES || []).forEach(function(p){ CODES[p[0]] = 1; });
+  var names = (knownCauses || []).slice().sort(function(a, b){ return b.length - a.length; });
+  var cause = function(v){ var s = String(v == null ? '' : v).trim(); if (!s) return ''; var m = s.match(/^\s*\[(\d+)\]\s*([\s\S]*)$/); var rest = m ? m[2] : s;
+    for (var q = 0; q < names.length; q++) if (rest.indexOf(names[q]) === 0) return names[q];
+    return rest.split(' - ')[0].trim(); };
+  var hdr = ['Trạng Thái', 'Dịch vụ', 'Mã tỉnh', 'ID báo hỏng', 'Mã báo hỏng', 'Trạng thái báo hỏng', 'Ngày báo hỏng', 'Ngày hoàn thành', 'Hẹn sửa từ', 'Hẹn sửa đến', 'Tổng thời gian', 'Nhóm nguyên nhân', 'Nguyên nhân', 'ID phân loại khách hàng'];
+  var outA = [hdr], outD = [hdr.slice()], skipSvc = 0, badProv = {}, n = 0;
+  var g = function(r, j){ return j < 0 ? null : (r[j] == null || r[j] === '' ? null : r[j]); };
+  var gd = function(ri, j){ if (j < 0) return ''; var dr = disp && disp[ri]; var v = dr && dr[j] != null && dr[j] !== '' ? dr[j] : aoa[ri][j]; return v == null ? '' : String(v); };
+  for (var r = hi + 1; r < aoa.length; r++){
+    var row = aoa[r] || []; var id = g(row, C.id); if (id == null) continue; id = String(id).trim(); if (!id) continue;
+    var svc = String(g(row, C.svc) || '').trim().toUpperCase(); if (ONEBSS_NON_FIBER[svc]){ skipSvc++; continue; }
+    var pv = String(g(row, C.prov) || '').trim(), pc = PM[dk(pv)] || (CODES[pv.toUpperCase()] ? pv.toUpperCase() : null);
+    if (!pc){ badProv[pv] = (badProv[pv] || 0) + 1; pc = pv; }
+    var hk = String(g(row, C.hang) || '').trim().toUpperCase(), pid = ONEBSS_MAP.H[hk] || ONEBSS_MAP.S[hk] || ONEBSS_MAP.H[hk.slice(0, 2)] || '';
+    var ht = g(row, C.ht);
+    var vals = [ht != null ? 'Hoàn thành' : 'Tồn', 'FIBER', pc, id, g(row, C.code), g(row, C.st), g(row, C.bh), ht, null, g(row, C.hden), null, g(row, C.nhom), cause(g(row, C.nn)), pid];
+    var dsp = vals.map(function(v){ return v == null ? '' : String(v); });
+    dsp[6] = gd(r, C.bh); dsp[7] = ht != null ? gd(r, C.ht) : ''; dsp[9] = gd(r, C.hden);
+    outA.push(vals); outD.push(dsp); n++;
+  }
+  var notes = ['Đã đổi bản xuất OneBSS sang cột chuẩn: ' + n + ' dòng; bỏ mã thuê bao, nội dung báo hỏng, đơn vị xử lý và ghi chú trong nguyên nhân.'];
+  if (skipSvc) notes.push('Bỏ ' + skipSvc + ' dòng dịch vụ không thuộc Fiber (DTCD, MYTV, IMS).');
+  var bp = Object.keys(badProv); if (bp.length) notes.push('Không đổi được sang mã tỉnh mới: ' + bp.slice(0, 8).map(function(k){ return (k || '(trống)') + ' (' + badProv[k] + ')'; }).join(', ') + '.');
+  return { aoa: outA, disp: outD, notes: notes };
+}
 function readWorkbook(XLSX, buf, fileName) {
   var isCsv = /\.(csv|txt)$/i.test(fileName || '');
   var wb = XLSX.read(buf, { type: 'array', cellDates: false, raw: isCsv, dense: false });
@@ -1469,13 +1513,17 @@ function readWorkbook(XLSX, buf, fileName) {
     var rng = XLSX.utils.decode_range(ws['!ref']);
     var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true });
     var disp = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true });
+    var known = []; try { var D0 = typeof window !== 'undefined' && window.__APP && window.__APP.DS; if (D0){ var km = {}; D0.profiles.forEach(function(p){ (p.causes || []).forEach(function(c){ if (c.nn) km[c.nn] = 1; }); }); known = Object.keys(km); } } catch(e){}
+    var nz = normalizeOneBSS(aoa, disp, known);
+    if (nz){ aoa = nz.aoa; disp = nz.disp; rng = { s: { r: 0, c: 0 } }; }
     var ds = XL.loadAOA(aoa, { fileName: fileName, sheetName: order[i], disp: disp, rowOffset: rng.s.r, colOffset: rng.s.c });
+    if (nz && ds.warnings) nz.notes.forEach(function(t){ ds.warnings.unshift(t); });
     if (!ds.errors.length) { ds._src = { aoa: aoa, disp: disp, sheetName: order[i], rowOffset: rng.s.r, colOffset: rng.s.c }; return ds; }
     if (!firstErr) firstErr = ds;
   }
   return firstErr || { errors: ['Không có sheet chứa dữ liệu.'], warnings: [] };
 }
-if (typeof module !== 'undefined') module.exports = readWorkbook;
+if (typeof module !== 'undefined'){ module.exports = readWorkbook; module.exports.normalizeOneBSS = normalizeOneBSS; }
 </script>
 <script>/* ===== Bộ kiểm thử với dữ liệu giả lập, tách khỏi dữ liệu báo cáo ===== */
 function runSelfTests(XL) {
@@ -2384,12 +2432,29 @@ function mergeInto(total, ds, dataDate, fileMeta){
   var W = hdrs.length;
   var rows = total ? total.rows.map(function(r){ return { raw: r.raw.concat(new Array(Math.max(0, W - r.raw.length)).fill(null)), disp: r.disp.concat(new Array(Math.max(0, W - r.disp.length)).fill('')), id: r.id, src: r.src }; }) : [];
   var byId = {}; rows.forEach(function(r, i){ if (r.id) (byId[r.id] = byId[r.id] || []).push(i); });
+  /* ID báo hỏng đánh số riêng theo tỉnh cũ nên có thể trùng giữa các tỉnh: cùng ID mà khác Ngày báo hỏng là phiếu khác,
+     đổi thành <ID>_<Mã tỉnh> (thêm số nếu vẫn trùng), giống công cụ gộp cong-cu/gop_onebss.py */
+  var cId = idx[XL.norm('ID báo hỏng')], cBh = idx[XL.norm('Ngày báo hỏng')], cPv = idx[XL.norm('Mã tỉnh')];
+  var bhOf = function(raw){ if (cBh == null) return null; var d = XL.parseDate(raw[cBh]); return d.ms == null ? null : Math.floor(d.ms / 1000); };
+  var renamed = 0, mine = {}; map.forEach(function(j){ mine[j] = 1; });
+  var resolveId = function(id, raw){
+    var bh = bhOf(raw); if (bh == null || cBh == null) return id;
+    var pv = cPv != null && raw[cPv] ? String(raw[cPv]).trim() : '';
+    var cands = [id]; if (pv){ cands.push(id + '_' + pv); for (var k = 2; k < 6; k++) cands.push(id + '_' + pv + k); }
+    for (var q = 0; q < cands.length; q++){ var o = byId[cands[q]]; if (o && bhOf(rows[o[0]].raw) === bh) return cands[q]; }
+    for (var q2 = 0; q2 < cands.length; q2++){ if (!byId[cands[q2]] && !taken[cands[q2]]) return cands[q2]; var t = taken[cands[q2]]; if (t === bh) return cands[q2]; }
+    return id;
+  };
+  var taken = {}; Object.keys(byId).forEach(function(k){ taken[k] = bhOf(rows[byId[k][0]].raw); });
   var incoming = {}, noId = [];
   ds.rows.forEach(function(r){
     var raw = new Array(W).fill(null), disp = new Array(W).fill('');
     r.raw.forEach(function(v, c){ if (map[c] != null) raw[map[c]] = v == null ? null : v; });
     r.disp.forEach(function(v, c){ if (map[c] != null) disp[map[c]] = v; });
-    var o = { raw: raw, disp: disp, id: r.f.id || '', src: dataDate };
+    var id0 = r.f.id || '', id = id0 ? resolveId(id0, raw) : '';
+    if (id && id !== id0){ renamed++; if (cId != null){ raw[cId] = id; disp[cId] = id; } }
+    if (id && taken[id] === undefined) taken[id] = bhOf(raw);
+    var o = { raw: raw, disp: disp, id: id, src: dataDate };
     if (o.id) (incoming[o.id] = incoming[o.id] || []).push(o); else noId.push(o);
   });
   var drop = {}, added = 0, replaced = 0, kept = 0;
@@ -2397,14 +2462,18 @@ function mergeInto(total, ds, dataDate, fileMeta){
     var old = byId[id];
     if (!old){ added++; return; }
     var oldSrc = rows[old[0]].src || 0;
-    if (dataDate >= oldSrc){ old.forEach(function(i){ drop[i] = 1; }); replaced++; } else { delete incoming[id]; kept++; }
+    if (dataDate >= oldSrc){
+      /* Cột tệp mới không có (ví dụ Báo hỏng lặp, Chủng loại thiết bị do công cụ gộp tính): giữ giá trị của bản cũ */
+      var o0 = rows[old[0]]; incoming[id].forEach(function(o){ for (var c = 0; c < W; c++) if (!mine[c] && (o.raw[c] == null || o.raw[c] === '')){ o.raw[c] = o0.raw[c]; o.disp[c] = o0.disp[c]; } });
+      old.forEach(function(i){ drop[i] = 1; }); replaced++;
+    } else { delete incoming[id]; kept++; }
   });
   var seen = {}; rows.forEach(function(r){ if (!r.id) seen[JSON.stringify(r.disp)] = 1; });
   var out = rows.filter(function(_, i){ return !drop[i]; });
   Object.keys(incoming).forEach(function(id){ incoming[id].forEach(function(o){ out.push(o); }); });
   noId.forEach(function(o){ var k = JSON.stringify(o.disp); if (!seen[k]){ seen[k] = 1; out.push(o); } });
   var files = (total ? total.files.slice() : []); files.push(fileMeta);
-  return { headers: hdrs, rows: out, files: files, stat: { added: added, replaced: replaced, kept: kept } };
+  return { headers: hdrs, rows: out, files: files, stat: { added: added, replaced: replaced, kept: kept, renamed: renamed } };
 }
 function tableFromDs(ds){
   var s = ds._src || {}, src = s.src;
