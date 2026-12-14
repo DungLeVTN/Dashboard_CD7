@@ -290,6 +290,14 @@ def load_private(folder):
     return path, d
 
 
+def ghi_phien_ban(ra, data_ms, n):
+    """du-lieu/phien-ban.json cạnh tệp tổng: trang so với bản quản trị viên đăng trên web và dùng bản mới hơn."""
+    path = os.path.join(os.path.dirname(os.path.abspath(ra)), 'phien-ban.json')
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump({'dataDate': data_ms, 'updatedAt': int(time.time() * 1000), 'so_phieu': n,
+                   'ghi_chu': 'Tạo bởi cong-cu/gop_onebss.py cùng lúc với tong-hop.json.gz'}, f, ensure_ascii=False, indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('files', nargs='*')
@@ -456,6 +464,7 @@ def main():
                 'aoa': [HEADERS] + rows, 'dd': [], 'src': srcs, 'files': files, 'dataDate': max(base['dataDate'], data_ms)})
     with gzip.open(a.ra, 'wt', encoding='utf-8', compresslevel=9) as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    ghi_phien_ban(a.ra, out['dataDate'], len(rows))
     priv['sub'] = {k: v for k, v in subs.items() if k in pos}
     with gzip.open(priv_path, 'wt', encoding='utf-8') as f:
         json.dump(priv, f, separators=(',', ':'))

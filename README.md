@@ -65,9 +65,13 @@ Mục **Chủng loại thiết bị** có thêm bảng **Sự cố theo chủng 
 
 Nguồn: file `BaoCaoChiTietOnu` từng tỉnh (Tỉnh/TP, Tên thuê bao, Loại Onu). `cong-cu/gop_onebss.py --onu <các file>` lập bảng tra thuê bao → chủng loại, lưu ở thư mục riêng ngoài repo (khóa là mã băm thuê bao), rồi ghi cột **Chủng loại thiết bị đầu cuối** cho mọi phiếu có mã thuê bao, kể cả phiếu sự cố mới ở các lần gộp sau. Repo chỉ có thêm `du-lieu/chung-loai-onu.json`: số ONU theo tỉnh và chủng loại, không có mã thuê bao. Gửi file ONU mới của tỉnh nào thì số liệu tỉnh đó được thay bằng file mới.
 
-## Cảnh báo phiếu: sắp đến hạn và báo hỏng lặp
+## Menu
 
-Thanh **Cảnh báo tự động** có thêm hai mục, bấm **Xem danh sách chi tiết** để mở menu **Cảnh báo phiếu**:
+Menu gồm 8 nhóm: Tổng quan · Cảnh báo · Tỷ lệ & xếp hạng (theo kỳ, theo tháng) · Tiếp nhận & nguyên nhân · Thiết bị đầu cuối (lỗi thiết bị, chủng loại) · Chi tiết phiếu · Báo cáo AI · Dữ liệu & hướng dẫn (kiểm tra dữ liệu, hướng dẫn). Nhóm có nhiều mục con hiện thanh chọn mục con ở đầu trang; địa chỉ `#ten-muc` cũ vẫn mở đúng mục.
+
+## Cảnh báo (biểu đồ): sắp đến hạn và báo hỏng lặp
+
+Menu **Cảnh báo** thể hiện mọi cảnh báo bằng biểu đồ: phiếu sắp đến hạn theo tỉnh (chia ≤ 15, 15–30, 30–60 phút), phiếu tồn so với hạn xử lý, tỷ lệ báo hỏng lặp theo tỉnh và theo ngày, 15 tỉnh có tỷ lệ đúng hạn thấp nhất so với đường mục tiêu, tỉnh tụt hạng, tồn quá hạn kỳ trước so với kỳ này. Bấm cột tỉnh để mở danh sách phiếu bên dưới. Thanh **Cảnh báo tự động** đầu trang rút gọn mỗi cảnh báo còn một dòng, bấm **Xem biểu đồ** để mở menu này.
 
 - **Phiếu sắp đến hạn xử lý**: phiếu chưa hoàn thành, chưa quá hạn, còn ≤ 1 giờ (chọn được 30 phút, 1 giờ, 2 giờ) đến hạn, tính tại **thời điểm dữ liệu mới nhất** (giờ của bản trích xuất OneBSS, không phải giờ máy người xem). Hạn xử lý theo cùng quy tắc SLA: có hẹn = Hẹn sửa đến + 2 giờ; không hẹn = Ngày báo hỏng + ngưỡng nhóm KH (CA 6, CB 12, DA 4, DB 5, DC 6 giờ). Danh sách có hạn xử lý, số phút còn lại; không phụ thuộc khoảng ngày đang chọn, có theo bộ lọc tỉnh/dịch vụ/nhóm KH.
 - **Báo hỏng lặp trong 7 ngày**: phiếu có Ngày báo hỏng trong kỳ đang chọn, mà cùng thuê bao (cùng tỉnh) đã có phiếu khác **hoàn thành** trong vòng 7 ngày (168 giờ) trước đó. Danh sách ghép từng phiếu lặp với phiếu trước (ID, ngày báo hỏng, ngày hoàn thành, cách nhau bao nhiêu giờ, nguyên nhân hai lần), số phiếu và tỷ lệ lặp theo tỉnh.
@@ -179,6 +183,10 @@ Lưu ý:
 4. Sau 1–2 phút, ai mở link cũng thấy số liệu mới (Ctrl+F5 nếu chưa thấy).
 
 Nên bấm **Xuất Excel tổng** định kỳ để sao lưu dạng Excel. Hướng dẫn chi tiết có ở mục **Hướng dẫn sử dụng** trong menu bên trái.
+
+## Bản dữ liệu được dùng khi mở trang
+
+`du-lieu/phien-ban.json` ghi ngày dữ liệu và thời điểm tạo của `du-lieu/tong-hop.json.gz` (script gộp tự ghi). Khi mở trang, bản quản trị viên đăng qua nút **Quản trị** chỉ được dùng nếu mới hơn bản trong repo (ngày dữ liệu lớn hơn, hoặc cùng ngày nhưng đăng sau); nếu không, trang dùng bản trong repo. Trước đây bản đăng qua Quản trị luôn được ưu tiên, nên một bản đăng cũ có thể che bản mới trong repo.
 
 ## Lưu ý bảo mật
 
