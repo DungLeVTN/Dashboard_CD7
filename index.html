@@ -3901,7 +3901,7 @@ var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, fun
 var A = function(){ return window.__APP; };
 var nf0 = new Intl.NumberFormat('vi-VN'), nf2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 var DEF = { enabled: false, provider: 'proxy', endpoint: '', model: '', timeoutMs: 90000, maxSteps: 6, maxToolChars: 24000, reportExtra: '' };
-function cfg(){ var c = Object.assign({}, DEF, window.AI_CONFIG || {}); if (/TEN[-_]|YOUR[-_]|<|example\./i.test(c.endpoint || '')) c.placeholder = true; return c; }
+function cfg(){ var c = Object.assign({}, DEF, window.AI_CONFIG || {}); if (c.provider === 'proxy' && /\.vercel\.app$/i.test(location.hostname)) c.endpoint = location.origin + '/api/ai'; /* trang mở trên Vercel: gọi máy chủ cùng tên miền, không vướng CORS */ if (/TEN[-_]|YOUR[-_]|<|example\./i.test(c.endpoint || '')) c.placeholder = true; return c; }
 function on(){ var c = cfg(); return !!c.enabled && (c.provider === 'mock' || (!!c.endpoint && !c.placeholder)); }
 function label(){ var c = cfg(); return c.provider === 'mock' ? 'AI giả lập' : 'AI' + (c.model ? ' (' + c.model + ')' : ''); }
 
