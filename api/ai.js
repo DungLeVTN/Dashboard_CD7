@@ -10,10 +10,10 @@
                          Bỏ trống: có AI_API_KEY thì dùng 'openai', chưa có khóa thì báo chưa cấu hình
                          (trang tự quay về trả lời offline).
      AI_API_URL          địa chỉ API, mặc định https://api.openai.com/v1/chat/completions
-     AI_API_KEY          khóa API (KHÔNG đưa vào mã nguồn; trên Vercel bật Sensitive)
+     AI_API_KEY          khóa API (KHÔNG đưa vào mã nguồn; trên Vercel bật Sensitive). Đọc thêm tên DashboardAI nếu chưa có AI_API_KEY
      AI_MODEL            tên mô hình, ví dụ gpt-4o (mặc định gpt-4o)
      AI_ALLOWED_ORIGINS  các trang được gọi, cách nhau dấu phẩy,
-                         mặc định https://dunglevtn.github.io
+                         mặc định https://dunglevtn.github.io; trang mở thẳng trên tên miền Vercel của dự án luôn được phép
      AI_RATE_PER_MIN     số lượt gọi tối đa mỗi phút cho một IP, mặc định 20
      AI_MAX_TOKENS       độ dài trả lời tối đa, mặc định 4000
 
@@ -28,12 +28,12 @@
 'use strict';
 
 const CONFIG = {
-  provider: process.env.AI_PROVIDER || (process.env.AI_API_KEY ? 'openai' : 'none'),
+  provider: process.env.AI_PROVIDER || (process.env.AI_API_KEY || process.env.DashboardAI ? 'openai' : 'none'),
   apiUrl: process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions',
-  apiKey: process.env.AI_API_KEY || '',                                                   // chỉ đặt ở biến môi trường
+  apiKey: process.env.AI_API_KEY || process.env.DashboardAI || '',                                                 // chỉ đặt ở biến môi trường
   model: process.env.AI_MODEL || 'gpt-4o',
   timeoutMs: +(process.env.AI_TIMEOUT_MS || 80000),
-  allowedOrigins: (process.env.AI_ALLOWED_ORIGINS || 'https://dunglevtn.github.io').split(',').map(s => s.trim()).filter(Boolean),
+  allowedOrigins: (process.env.AI_ALLOWED_ORIGINS || 'https://dunglevtn.github.io').split(',').map(s => s.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean),
   ratePerMin: +(process.env.AI_RATE_PER_MIN || 20),
   maxTokens: +(process.env.AI_MAX_TOKENS || 4000),
   maxBodyChars: 250000,
@@ -150,9 +150,12 @@ function rateLimited(ip) {
   arr.push(now); HITS.set(ip, arr);
   return arr.length > CONFIG.ratePerMin;
 }
-function originOk(origin) {
+function originOk(origin, req) {
   if (!origin) return false;
-  return CONFIG.allowedOrigins.includes('*') || CONFIG.allowedOrigins.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  const o = String(origin).replace(/\/+$/, '').toLowerCase();
+  if (CONFIG.allowedOrigins.includes('*') || CONFIG.allowedOrigins.includes(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return true;
+  const host = String((req && req.headers && (req.headers['x-forwarded-host'] || req.headers.host)) || '').toLowerCase();
+  return !!host && o === 'https://' + host; // trang mở thẳng trên tên miền Vercel của dự án
 }
 function validate(b) {
   if (!b || typeof b !== 'object') throw httpError(400, 'Yêu cầu không hợp lệ');
@@ -173,14 +176,14 @@ function validate(b) {
 
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin || '';
-  if (originOk(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+  if (originOk(origin, req)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   const send = (status, obj) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(obj)); };
   try {
     if (req.method !== 'POST') throw httpError(405, 'Chỉ nhận POST');
-    if (!originOk(origin)) throw httpError(403, 'Trang gọi không nằm trong AI_ALLOWED_ORIGINS');
+    if (!originOk(origin, req)) throw httpError(403, 'Trang gọi không nằm trong AI_ALLOWED_ORIGINS');
     const ip = String(req.headers['x-forwarded-for'] || req.socket && req.socket.remoteAddress || '').split(',')[0].trim();
     if (rateLimited(ip)) throw httpError(429, 'Quá số lượt gọi AI cho phép, thử lại sau 1 phút');
     let body = req.body;
@@ -197,3 +200,4 @@ module.exports = async function handler(req, res) {
 };
 module.exports.CONFIG = CONFIG;
 module.exports.ADAPTERS = ADAPTERS;
+module.exports.originOk = originOk;
