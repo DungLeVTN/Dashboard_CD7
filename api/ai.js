@@ -112,7 +112,9 @@ const ADAPTERS = {
       ({ r, j } = await call(Object.assign({}, body, { reasoning_effort: 'none' })));
     }
     if (!r.ok) throw httpError(502, 'OpenAI trả lỗi ' + r.status + (j && j.error && j.error.message ? ': ' + j.error.message : ''));
-    const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
+    const choice = (j.choices && j.choices[0]) || {}, msg = choice.message || {};
+    if (choice.finish_reason === 'length' && !msg.content && !(msg.tool_calls && msg.tool_calls.length))
+      throw httpError(502, 'Mô hình dùng hết ' + maxTokens + ' token (AI_MAX_TOKENS) trước khi viết xong, hãy tăng AI_MAX_TOKENS (ví dụ 16000) hoặc đặt AI_REASONING_EFFORT=low');
     return {
       text: typeof msg.content === 'string' ? msg.content : '',
       tool_calls: (msg.tool_calls || []).filter(c => c.type === 'function' && c.function).map(c => {
