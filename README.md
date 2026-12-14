@@ -21,11 +21,12 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 
 ## Dữ liệu đang đăng
 
-`du-lieu/tong-hop.json.gz`: 676.121 phiếu (đã loại 35 phiếu báo hỏng trước 01/01/2026) XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026. Ngày dữ liệu 14/12/2026: tháng 12 tính từ 01/12 đến hết 13/12; phiếu báo hỏng và hoàn thành đến 07:21 ngày 14/12 vẫn được lưu để tính cảnh báo sắp đến hạn.
+`du-lieu/tong-hop.json.gz`: 677.284 phiếu (đã loại 35 phiếu báo hỏng trước 01/01/2026) XLDV Fiber, ngày báo hỏng chủ yếu T9–T12/2026. Ngày dữ liệu 15/12/2026, số liệu đến 08:34 ngày 14/12: ngày 14/12 chưa trọn nên kỳ mặc định và so sánh tính đến hết 13/12; phiếu của sáng 14/12 vẫn được lưu để tính cảnh báo sắp đến hạn.
 
 - **T9–T11**: gộp từ 3 file (Fiber T9.10.11, KPSC full T10, KPSC T11 full), lọc trùng theo ID báo hỏng (596.158 dòng → 544.006 phiếu; mỗi ID giữ bản đã hoàn thành có ngày hoàn thành muộn nhất, nếu bằng nhau thì bản từ file mới hơn). Lưu ý: T9 chỉ có dữ liệu TP.HCM.
 - **T12 (01–13/12)**: 129.773 dòng từ file OneBSS (gồm 1.273 phiếu báo hỏng trước 01/12 của Hà Nội, TP.HCM, Đà Nẵng xử lý trong tháng 12; 481 phiếu trong số đó đã có trong T9–T11 nên thay bằng bản mới), gộp bằng `cong-cu/gop_onebss.py`. Cột "Đơn vị" theo 63 tỉnh cũ được quy về 34 tỉnh/thành (ví dụ Long An → TNH, Bình Dương → HCM). ID báo hỏng là số thứ tự riêng từng tỉnh: 8.585 phiếu OneBSS trùng số ID với phiếu khác tỉnh của T9–T11 (khác ngày báo hỏng, không phải trùng phiếu) nên được ghi ID dạng `<ID>_<Mã tỉnh>`. Nhóm nguyên nhân để trống ở nguồn IPCC được suy ra từ mã nguyên nhân. Hạng KH (CA/CB/DA/DB/DC) quy về một ID phân loại đại diện của nhóm; Tổng thời gian = Ngày hoàn thành − Ngày báo hỏng. File OneBSS không có Hẹn sửa từ và Mã báo hỏng.
 - **Cập nhật đến 07:21 ngày 14/12**: file "Báo cáo OneBSS" gồm 3 sheet: *Bc vùng* (17.571 phiếu hoàn thành 12–14/12), *18001166* và *IPCC* (9.479 phiếu báo hỏng 13–14/12, cả phiếu còn tồn). khoảng 24 nghìn phiếu đã có được cập nhật trạng thái/ngày hoàn thành, 2.858 phiếu mới được thêm. File này có cả tên khách hàng, địa chỉ, điện thoại, tên nhân viên: tất cả đã bỏ, chỉ giữ các cột như trên.
+- **Cập nhật đến 08:30 ngày 14/12**: bản lọc trùng `XLDV_LOC_TRUNG_14.12_0830` (01/12–14/12 08:30, 131.328 phiếu, cột `ID báo hỏng (BAOHONG_ID)`). Bỏ 806 phiếu dịch vụ DTCD, MYTV, IMS; 129.258 phiếu cập nhật, 1.163 phiếu mới, 47 phiếu trùng số ID khác tỉnh được tách ID.
 - **Lưu ý T12**: phiếu báo hỏng trước 01/12 chỉ có trong file OneBSS cho Hà Nội, TP.HCM, Đà Nẵng. Ở các tỉnh khác, 4.479 phiếu tồn tại 01/12 chưa có thông tin hoàn thành trong tháng 12 và vẫn được tính là tồn, làm tỷ lệ đúng hạn T12 của các tỉnh này thấp hơn thực tế. Cần file OneBSS có các phiếu này để cập nhật.
 
 Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú, nội dung báo hỏng, tên/email nhân viên, đơn vị xử lý, địa chỉ. Mã tỉnh theo danh mục 34 tỉnh mới (DLC trong file gốc đổi thành DLK – Đắk Lắk).
@@ -187,6 +188,10 @@ Nên bấm **Xuất Excel tổng** định kỳ để sao lưu dạng Excel. Hư
 ## Bản dữ liệu được dùng khi mở trang
 
 `du-lieu/phien-ban.json` ghi ngày dữ liệu và thời điểm tạo của `du-lieu/tong-hop.json.gz` (script gộp tự ghi). Khi mở trang, bản quản trị viên đăng qua nút **Quản trị** chỉ được dùng nếu mới hơn bản trong repo (ngày dữ liệu lớn hơn, hoặc cùng ngày nhưng đăng sau); nếu không, trang dùng bản trong repo. Trước đây bản đăng qua Quản trị luôn được ưu tiên, nên một bản đăng cũ có thể che bản mới trong repo.
+
+## Nhập bản xuất OneBSS / bản lọc trùng trực tiếp trên trang
+
+Nút **Nhập Excel** (và đăng qua **Quản trị**) nhận được cả bản xuất OneBSS và bản lọc trùng có cột `ID báo hỏng (BAOHONG_ID)` hoặc `BAOHONG_ID`, `Đơn vị`, `MA_TB`, `Dịch vụ`, `TRANGTHAI_BH`, `Ngày báo hỏng`, `Ngày hoàn thành`, `Hẹn sửa đến`, `Hạng KH`, `NHOM_NN`, `NGUYENHAN_SUA`. Trang tự đổi sang cột chuẩn: tên tỉnh cũ → mã tỉnh mới, Hạng KH → ID phân loại khách hàng, nguyên nhân bỏ mã và ghi chú; chỉ giữ cột cần cho chỉ tiêu (bỏ mã thuê bao, nội dung báo hỏng, đơn vị xử lý); bỏ dịch vụ DTCD, MYTV, IMS. Khi cộng dồn, ID trùng giữa các tỉnh mà khác Ngày báo hỏng được tách thành `<ID>_<Mã tỉnh>` như công cụ gộp; cột Báo hỏng lặp và Chủng loại thiết bị của phiếu cũ được giữ lại khi phiếu được cập nhật. Phiếu mới nhập trên trang chưa có Báo hỏng lặp và Chủng loại thiết bị (cần mã thuê bao, chỉ tính được bằng `cong-cu/gop_onebss.py`).
 
 ## Lưu ý bảo mật
 

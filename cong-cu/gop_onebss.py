@@ -100,10 +100,12 @@ def pdate(v):
         return None
     if isinstance(v, dt.datetime):
         return v
+    if isinstance(v, dt.date):
+        return dt.datetime(v.year, v.month, v.day)
     s = str(v).strip()
     if not s or s == 'None':
         return None
-    for f in (FMT, '%Y-%m-%d %H:%M:%S', '%d/%m/%Y %H:%M', '%d/%m/%Y'):
+    for f in (FMT, '%Y-%m-%d %H:%M:%S', '%d/%m/%Y %H:%M', '%d/%m/%Y', '%Y-%m-%d'):
         try:
             return dt.datetime.strptime(s, f)
         except ValueError:
@@ -164,12 +166,30 @@ def prov_of(name):
     return p
 
 
+# Tên cột khác nhau giữa các bản xuất: đưa về tên chuẩn
+HDR_ALIAS = {'ID báo hỏng (BAOHONG_ID)': 'BAOHONG_ID', 'ID báo hỏng': 'BAOHONG_ID', 'BAOHONG ID': 'BAOHONG_ID'}
+# Dịch vụ không thuộc XLDV Fiber (bản lọc trùng có cột Dịch vụ): loại
+NON_FIBER = {'DTCD', 'MYTV', 'IMS'}
+
+
 def read_sheets(path):
+    try:
+        from python_calamine import CalamineWorkbook
+        wb = CalamineWorkbook.from_path(path)
+        for name in wb.sheet_names:
+            data = wb.get_sheet_by_name(name).to_python()
+            if not data:
+                continue
+            h = [HDR_ALIAS.get(clean(x), clean(x)) for x in data[0]]
+            yield name, h, [r for r in data[1:] if any(v not in (None, '') for v in r)]
+        return
+    except ImportError:
+        pass
     wb = openpyxl.load_workbook(path, read_only=True)
     for ws in wb.worksheets:
         it = ws.iter_rows(values_only=True)
         try:
-            h = [clean(x) for x in next(it)]
+            h = [HDR_ALIAS.get(clean(x), clean(x)) for x in next(it)]
         except StopIteration:
             continue
         rows = [r for r in it if any(v is not None for v in r)]
@@ -200,11 +220,14 @@ def records(path, causes):
             if not rid:
                 continue
             if kind == 'A':
+                if clean(g(r, 'Dịch vụ')).upper() in NON_FIBER:
+                    continue
                 prov = prov_of(g(r, 'Đơn vị'))
                 bh, ht, hden = pdate(g(r, 'Ngày báo hỏng')), pdate(g(r, 'Ngày hoàn thành')), pdate(g(r, 'Hẹn sửa đến'))
                 code, name = causes.parse(g(r, 'NGUYENHAN_SUA'))
                 nhom = clean(g(r, 'NHOM_NN'))
-                pid = HANG_TO_PID.get(clean(g(r, 'Hạng KH')), '')
+                hk = clean(g(r, 'Hạng KH'))
+                pid = HANG_TO_PID.get(hk) or SUB_TO_PID.get(hk) or HANG_TO_PID.get(hk[:2], '')
                 tt = clean(g(r, 'TRANGTHAI_BH'))
                 sub = clean(g(r, 'MA_TB'))
             elif kind == 'VUNG':
