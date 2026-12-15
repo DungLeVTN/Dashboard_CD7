@@ -101,6 +101,11 @@ test('đăng dữ liệu: từ chối tệp còn cột nhạy cảm và xóa nó
   assert.strictEqual(r.status, 422); assert.match(r.json.error, /Mã thuê bao, Ghi chú/);
   assert.ok(DELETED.includes(url));
 });
+test('đăng dữ liệu: nhận tên tệp có hậu tố ngẫu nhiên Vercel chèn trước .gz', async () => {
+  const url = put('du-lieu/tong-hop-20261215-084512.json-Ab12Cd34Ef.gz', { v: 2, kind: 'total', aoa: [header, ['Hoàn thành', 'FIBER', 'HNI', '1', 'BH1', '1/1', 'x']] });
+  const r = await call(duLieu, { method: 'POST', headers: { authorization: 'Bearer ' + token }, body: { action: 'publish', url } });
+  assert.notStrictEqual(r.status, 400, JSON.stringify(r.json));
+});
 test('đăng dữ liệu hợp lệ, giữ lịch sử, khôi phục, quay về repo', async () => {
   const auth = { authorization: 'Bearer ' + token };
   const urls = [];

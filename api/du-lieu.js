@@ -18,7 +18,8 @@
 const L = require('./_lib');
 
 const MAX_BYTES = 300 * 1048576;
-const PATH_RE = /^du-lieu\/tong-hop-\d{8}-\d{6}(-[A-Za-z0-9]+)?\.json\.gz$/;
+/* Vercel Blob chèn hậu tố ngẫu nhiên trước phần mở rộng cuối: tong-hop-<thời điểm>.json.gz -> tong-hop-<thời điểm>.json-<ngẫu nhiên>.gz */
+const PATH_RE = /^du-lieu\/tong-hop-\d{8}-\d{6}(-[A-Za-z0-9]+)?\.json(-[A-Za-z0-9]+)?\.gz$/;
 const num = v => (isFinite(+v) ? +v : null);
 
 function publicView(v) {

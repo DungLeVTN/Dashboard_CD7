@@ -2980,7 +2980,9 @@ function renderFiles(){
   sel.innerHTML = '<option>Các tệp đã cộng dồn (' + f.length + ')</option>' + f.slice().reverse().map(function(x){ return '<option disabled>' + esc(x.name) + (x.dataDate ? ' · ngày DL ' + XL.fmtDate(x.dataDate) : '') + '</option>'; }).join('');
 }
 function save(t, note){
-  var built = M.dsFromTable(t), meta = { updatedAt: Date.now(), fileCount: t.files.length, ids: built.ds.profiles.length };
+  var built = M.dsFromTable(t), meta = { updatedAt: Date.now(), fileCount: t.files.length, ids: built.ds.profiles.length,
+    /* base: phiên bản dữ liệu chung (repo/máy chủ) mà bản trong trình duyệt được cộng dồn lên */
+    base: STATE.meta ? (STATE.meta.base != null ? STATE.meta.base : STATE.meta.updatedAt) : null };
   return kset('total', { pl: built.pl, meta: meta }).then(function(){ show(built.pl, meta, note + ' · đã lưu trong trình duyệt này'); }, function(e){ show(built.pl, meta, 'CHƯA lưu được vào trình duyệt (' + esc(e && e.message || e) + ') – hãy Xuất Excel tổng để giữ dữ liệu'); })
     .then(function(){ if (typeof window.__onTotalSaved === 'function') try { window.__onTotalSaved(meta, note); } catch(e){} });
 }
@@ -3106,7 +3108,9 @@ ready.then(function(){
   if (VIEWER){ go(null); return; }
   Promise.all([kget('total').catch(function(){ return null; }), siteData()]).then(function(r){
     var local = r[0], sd = r[1];
-    if (sd && !(local && local.pl && local.meta && local.meta.updatedAt >= sd.updatedAt)){
+    /* Bản trong trình duyệt (sau Nhập Excel) chỉ được ưu tiên khi nó được cộng dồn lên đúng bản dữ liệu chung mới nhất.
+       Dữ liệu chung có bản mới hơn (repo vừa cập nhật) thì dùng bản chung, tránh trình duyệt giữ mãi số liệu cũ. */
+    if (sd && !(local && local.pl && local.meta && local.meta.base != null && local.meta.base >= sd.updatedAt)){
       try { showSite(sd); return; } catch(e){ line('warn', 'Không nạp được dữ liệu chung: ' + esc(e.message || e)); }
     }
     go(local);
