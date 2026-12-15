@@ -167,7 +167,8 @@ def prov_of(name):
 
 
 # Tên cột khác nhau giữa các bản xuất: đưa về tên chuẩn
-HDR_ALIAS = {'ID báo hỏng (BAOHONG_ID)': 'BAOHONG_ID', 'ID báo hỏng': 'BAOHONG_ID', 'BAOHONG ID': 'BAOHONG_ID'}
+HDR_ALIAS = {'ID báo hỏng (BAOHONG_ID)': 'BAOHONG_ID', 'ID báo hỏng': 'BAOHONG_ID', 'BAOHONG ID': 'BAOHONG_ID',
+              'Mã thuê bao (MA_TB)': 'MA_TB', 'Trạng thái báo hỏng': 'TRANGTHAI_BH'}
 # Dịch vụ không thuộc XLDV Fiber (bản lọc trùng có cột Dịch vụ): loại
 NON_FIBER = {'DTCD', 'MYTV', 'IMS'}
 
