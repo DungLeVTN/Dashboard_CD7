@@ -175,7 +175,7 @@ table.t tr.g2 td{background:color-mix(in srgb,var(--sky) 45%,var(--surface))}
 .tag.open,.tag.neutral{background:var(--neutral-bg);color:var(--muted)}
 .tag.match{background:var(--ok-bg);color:var(--ok)}
 .tag.mismatch{background:var(--late-bg);color:var(--late)}
-.tag.missing_cause,.tag.missing_note{background:var(--warn-bg);color:var(--warn)}
+.tag.missing_cause,.tag.missing_note,.tag.generic{background:var(--warn-bg);color:var(--warn)}
 .tag.insufficient{background:var(--neutral-bg);color:var(--muted)}
 .sugg{display:block;margin-top:3px;font-size:12px;color:var(--vnpt);font-style:italic}
 .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--muted)}
@@ -998,70 +998,104 @@ var XL = (function () {
     c.ids.push(p.id); for (var i = 0; i < rows.length; i++) c.rows.push(rows[i]);
   }
 
-  /* ===== Đối chiếu ghi chú – nguyên nhân (quy tắc từ khóa, giải thích được) ===== */
-  var TOPICS = {
-    PHY: { label: 'mất tín hiệu quang / cổng OFF', re: /\boff\b|\blos\b|down quang|cong down|mat tin hieu|mat t\/h|\bmat th\b|khong (co )?tin hieu|bao do|den do|nhay do|tin hieu do/ },
-    CAP: { label: 'dây, cáp, hộp ngoại vi', re: /dut day|dut cap|day thue bao|cap quang|suy hao|mang xong|splitter|tu hop|hop cap|connector|duong day|lai day|keo day|day hu|hu day|day dut|cap dut/ },
-    TB: { label: 'thiết bị đầu cuối', re: /\btreo\b|hu nguon|hong nguon|adapt|thay modem|doi modem|modem hu|hu modem|modem hong|hong modem|thay thiet bi|thiet bi hong|hong thiet bi|reset|khoi dong lai|\bstb\b|dau thu|router|cuc phat/ },
-    WIFI: { label: 'wifi, mật khẩu', re: /wi-?fi|song yeu|phu song|mat khau|\bpass\b|doi mk|\bmk\b/ },
-    KH: { label: 'yêu cầu / phía khách hàng', re: /dich chuyen|di doi|di chuyen|chua biet|huong dan|no cuoc|khoa cuoc|cat cuoc|\bkh tu\b|tu keo/ },
-    CFG: { label: 'cấu hình, kênh, hệ thống', re: /pppoe|cau hinh|profile|\bbras\b|\bip\b|mo bao mat|\bqip|mo port/ }
-  };
+  /* ===== Đối chiếu ghi chú – nguyên nhân (quy tắc từ khóa, giải thích được) =====
+     Giống hệt cong-cu/doi_chieu_ghi_chu.py: sửa ở đây thì sửa cả ở đó.
+     Kết quả: dung (khớp), sai (ghi chú nêu dấu hiệu thuộc nhóm khác), chung (nguyên nhân dạng “khác” trong khi ghi chú nêu cụ thể),
+     thieu (hoàn thành nhưng không có nguyên nhân), gcchung (ghi chú không nêu dấu hiệu), khonggc (không có ghi chú), khac (danh mục tỉnh tự bổ sung). */
+  var DC_TOPICS = [
+    ['NV', /dut|duc (day|cap)|chuyen cap|bao duong|ngam hoa|day (tb|thue bao)|day thue bao|\bdtb\b|cap quang|suy hao|mang xong|splitter|\bspl\b|tu hop|hop cap|\bhop\b|connector|conector|\bfast|duong day|(lai|thay|keo|chay|noi|han|ha|treo) ?(lai )?(day|cap)|day (hu|hong|xau|bi|dut|gay|gap|lo|chung|yeu)|(hu|hong|loi|gay|gap|xu ly|sua) ?(lai )?(day|cap)|chuot|kien can|moi noi|day nhay|pigtail|\bodf\b|\bpon\b|uplink|\btruc\b(?! trac)|\bs[12]\b|cat (day|cap)|dien luc|cay (do|nga|gay)|pha hoai|\btrom\b|cot dien|xe (cau|tai)|chay day/],
+    ['TB', /\btreo\b|nguon|adapt|modem|\bmd\b|\bont\b|\bonu\b|\bstb\b|dau thu|smartbox|router|cuc phat|(thay|doi|hong|hu|loi|treo|reset|rs|khoi dong) ?(lai )?(thiet bi|tbi)|thiet bi (hong|hu|treo|loi|dau cuoi)|\btbi\b|\btbdc\b|\bset\b|reset|khoi dong|\brs\b|igate|i-gate|\bmesh\b|qua nhiet|hdmi|remote|dieu khien|xgpon|set danh|chap chon/],
+    ['WIFI', /wi-?fi|\bwf\b|song (yeu|kem|khong)|phu song|mat khau|\bpass|doi mk|\bmk\b|bang tang|\b5g\b|\b2[.,]4/],
+    ['LAN', /\blan\b|switch|may tinh|\bpc\b|laptop|tivi|\btv\b|camera|thiet bi (cua )?(kh|khach)|kh tu (trang bi|mua|lap)|(tu|tv) (bi )?(hu|hong)/],
+    ['MANG', /\bolt\b|\bcard\b|\bbras\b|\bbng\b|(loi|su co) he thong|dien rong|\btram\b|man-?e|\bcore\b|\bdns\b|radius|bang thong|quoc te|truyen dan|trung ke|\bsw\b|nghen/],
+    ['CFG', /pppoe|cgnat|cau hinh|profile|\bip\b|mo port|\bnat\b|vlan|cai (dat|lai)|config|khai bao|firmware|\bfw\b|\bacs\b|nang cap phan mem|\bupfw|update/],
+    ['KH', /dich chuyen|di doi|di chuyen|doi (vi tri|cho)|chua biet|huong dan|no cuoc|khoa cuoc|cat cuoc|tam ngung|\bkh tu\b|tu keo|bao nham|(kh|khach|khach hang) (yeu cau|yc|nho|doi|muon) ?(thay|doi|chuyen|lap|nang|di|keo|them|cai|lam)|\bkhyc\b|doi goi|thanh ly|chua dong cuoc|(kh|khach|khach hang) (tu )?(cam|rut|tat|thao|go|don|sua|cat|doi)\b|cam nham|tu tot|da tot/],
+    ['HT', /ho tro|\bhtkt\b|\bhtkh\b|tu van|giai thich/],
+    ['PHY', /\boff\b|\blos\b|down quang|mat (tin hieu|t\/h|th\b|quang)|khong (co )?(tin hieu|quang)|bao do|den do|nhay do|tin hieu do/]
+  ];
+  var DC_WEAK = { HT: 1 };
+  var DC_TOPIC_LABEL = { NV: 'dây, cáp, hộp ngoại vi', TB: 'thiết bị đầu cuối (modem, ONT, nguồn, treo)', WIFI: 'wifi, mật khẩu', LAN: 'mạng, thiết bị riêng của khách hàng', MANG: 'mạng VNPT (OLT, trạm, truyền dẫn, hệ thống)', CFG: 'cấu hình', KH: 'phía khách hàng, yêu cầu của khách', HT: 'hỗ trợ, hướng dẫn', PHY: 'mất tín hiệu quang' };
+  var DC_LABEL = { dung: 'Khớp ghi chú', sai: 'Sai nhóm so với ghi chú', chung: 'Nguyên nhân chung chung (“khác”)', thieu: 'Thiếu nguyên nhân', gcchung: 'Ghi chú không nêu nguyên nhân', khonggc: 'Không có ghi chú', khac: 'Danh mục tỉnh tự bổ sung' };
   var SUGGEST = {
-    PHY: 'Lỗi mạng ngoại vi hoặc thiết bị đầu cuối (mất tín hiệu quang) – cần xác minh',
-    CAP: 'Lỗi mạng ngoại vi (dây thuê bao, cáp quang, tủ hộp, splitter …)',
+    NV: 'Lỗi mạng ngoại vi (dây thuê bao, cáp quang, tủ hộp, splitter …)',
     TB: 'Lỗi do thiết bị đầu cuối: ONT, STB, CPE_AON, Router, Home Gateway',
-    WIFI: 'Thiết bị đầu cuối – Wifi / Hỗ trợ KT',
-    KH: 'Khách hàng / KH Yêu cầu / Hỗ trợ KT',
-    CFG: 'Cấu hình hoặc phân đoạn mạng VNPT'
+    WIFI: 'Thiết bị đầu cuối – Wifi',
+    LAN: 'Khách hàng – Cáp/mạng nội bộ, thiết bị khách hàng tự trang bị',
+    MANG: 'Phân đoạn thiết bị do VNPT tỉnh/TP hoặc VNPT Net quản lý',
+    CFG: 'Thiết bị đầu cuối – Mất/sai cấu hình',
+    KH: 'Khách hàng / KH Yêu cầu',
+    HT: 'Hỗ trợ KT',
+    PHY: 'Lỗi mạng ngoại vi hoặc thiết bị đầu cuối (mất tín hiệu quang) – cần xác minh'
   };
   function noteTopics(noteText) {
     var d = deacc(noteText), out = [];
-    Object.keys(TOPICS).forEach(function (k) { var m = d.match(TOPICS[k].re); if (m) out.push({ k: k, kw: m[0] }); });
+    if (/\blan\b/.test(d)) d = d.replace(/(day|cap|dau) (mang )?lan/g, 'lan');
+    DC_TOPICS.forEach(function (t) { var m = d.match(t[1]); if (m) out.push({ k: t[0], kw: m[0] }); });
     return out;
   }
   function causeTopics(nhom, nn) {
-    var g = deacc(nhom), c = deacc(nn), gen = /\bkhac\b/.test(c);
-    if (/ngoai vi/.test(g)) return { set: ['PHY', 'CAP'], generic: gen };
-    if (/thiet bi dau cuoi/.test(g)) {
-      if (/wifi/.test(c)) return { set: ['WIFI', 'TB'] };
-      if (/cau hinh/.test(c)) return { set: ['CFG', 'TB', 'WIFI', 'PHY'] };
-      return { set: ['TB', 'PHY', 'WIFI'], generic: gen };
+    var g = deacc(nhom), c = deacc(nn), gen = /\bkhac\b/.test(c), s;
+    var S = function (a) { var o = {}; a.forEach(function (k) { o[k] = 1; }); return o; };
+    if (/ngoai vi/.test(g)) return /bao duong/.test(c) ? { set: S(['NV', 'MANG', 'PHY', 'TB']) } : { set: S(['NV', 'PHY', 'MANG']), generic: gen };
+    if (/thiet bi dau cuoi/.test(g)) { s = S(['TB', 'PHY', 'WIFI', 'CFG']); if (/set danh|media/.test(c)) s.NV = 1; return { set: s, generic: gen }; }
+    if (/bat kha khang/.test(g)) return { set: S(['NV', 'PHY', 'MANG', 'TB', 'KH']) };
+    if (/toa nha/.test(g)) return { set: S(['NV', 'LAN', 'MANG', 'PHY']), generic: gen };
+    if (/phan doan|vnpt net|noi dung/.test(g)) return { set: S(['MANG', 'CFG', 'NV', 'PHY']), generic: gen };
+    if ((/khach hang/.test(g) && !/su dung binh thuong/.test(g)) || /phia khach/.test(g)) {
+      s = S(['KH', 'LAN', 'HT', 'WIFI']);
+      if (/tu di chuyen|keo day|day/.test(c)) { s.NV = s.PHY = s.TB = 1; }
+      if (/trang bi|thiet bi|noi bo/.test(c)) { s.TB = s.CFG = 1; }
+      if (/cau hinh/.test(c)) s.CFG = 1;
+      return { set: s, generic: gen };
     }
-    if (/bat kha khang/.test(g)) return { set: ['PHY', 'CAP'] };
-    if (/khach hang/.test(g)) {
-      if (/no cuoc/.test(c)) return { set: ['KH'] };
-      if (/chua biet/.test(c)) return { set: ['KH', 'WIFI', 'CFG'] };
-      if (/tu di chuyen|keo day/.test(c)) return { set: ['KH', 'CAP', 'PHY', 'TB'] };
-      if (/noi bo|tu trang bi/.test(c)) return { set: ['TB', 'WIFI', 'KH', 'CFG'] };
-      return { set: ['KH', 'WIFI', 'TB'], generic: true };
-    }
-    if (/ho tro kt|yeu cau/.test(g) || /ho tro kt|kh yeu cau/.test(c)) return { set: ['KH', 'WIFI', 'CFG'] };
-    if (/phan doan|vnpt net|noi dung/.test(g)) return { set: ['PHY', 'CFG'], generic: gen };
-    return { set: [], generic: true };
+    if (/ho tro kt|yeu cau/.test(g) || /ho tro k|kh yeu cau/.test(c)) { s = S(['KH', 'HT', 'WIFI', 'CFG', 'LAN']); if (/modem|thiet bi/.test(c)) s.TB = 1; return { set: s }; }
+    if (/su dung binh thuong/.test(g)) return { set: S(['KH', 'HT']) };
+    return null;
   }
-  var RESULT_LABEL = { match: 'Phù hợp', mismatch: 'Có dấu hiệu sai khác', missing_cause: 'Thiếu nguyên nhân', missing_note: 'Thiếu ghi chú', insufficient: 'Chưa đủ căn cứ' };
+  /* -> { kq, k (dấu hiệu), kw (từ khóa), topics } ; kq '' khi phiếu chưa hoàn thành và chưa có nguyên nhân */
+  function doiChieu(nhom, nn, note, done) {
+    note = note == null ? '' : String(note);
+    var nt = noteTopics(note), r = function (kq, t) { return { kq: kq, k: t ? t.k : '', kw: t ? t.kw : '', topics: nt }; };
+    if (!String(nn || '').trim()) return done === false ? r('') : r('thieu', nt[0]);
+    if (!note.trim()) return r('khonggc');
+    if (!nt.length) return r('gcchung');
+    var ct = causeTopics(nhom || '', nn);
+    if (!ct) return r('khac');
+    var hit = nt.filter(function (t) { return ct.set[t.k]; });
+    if (hit.length) {
+      if (!ct.generic) return r('dung', hit[0]);
+      var spec = hit.filter(function (t) { return !DC_WEAK[t.k]; });
+      return spec.length ? r('chung', spec[0]) : r('gcchung');   /* ghi chú chỉ ghi “đã hỗ trợ”: không nêu được nguyên nhân cụ thể hơn */
+    }
+    var strong = nt.filter(function (t) { return !DC_WEAK[t.k]; });
+    return strong.length ? r('sai', strong[0]) : r('gcchung');
+  }
+  /* Giá trị cột “Đối chiếu ghi chú” đã tính sẵn: 'kq|dấu hiệu|từ khóa' */
+  function parseDC(s) { var a = String(s || '').split('|'); return a[0] ? { kq: a[0], k: a[1] || '', kw: a[2] || '' } : null; }
+  var RESULT_LABEL = { match: 'Phù hợp', mismatch: 'Có dấu hiệu sai khác', generic: 'Nguyên nhân chung chung', missing_cause: 'Thiếu nguyên nhân', missing_note: 'Thiếu ghi chú', insufficient: 'Chưa đủ căn cứ' };
+  var DC_TO_RESULT = { dung: 'match', sai: 'mismatch', chung: 'generic', thieu: 'missing_cause', khonggc: 'missing_note', gcchung: 'insufficient', khac: 'insufficient' };
   function reconcile(p) {
     var note = p.notes.map(function (n) { return n.text; }).join('\n');
     var causeTxt = p.causes.map(function (c) { return c.nn; }).join(' | ');
-    var nt = noteTopics(note);
-    var ntLabel = nt.map(function (t) { return TOPICS[t.k].label + ' (“' + t.kw + '”)'; }).join('; ');
     var res = { id: p.id, cause: causeTxt, group: p.causes.map(function (c) { return c.nhom; }).join(' | '), note: note, result: '', reason: '', suggestion: '', rows: p.rows.map(function (r) { return r.excelRow; }) };
-    if (!p.causes.length) {
-      res.result = 'missing_cause';
+    var dc = { kq: 'thieu', k: '', kw: '', topics: noteTopics(note) };
+    if (p.causes.length) {
+      var best = null;
+      p.causes.forEach(function (c) { var x = doiChieu(c.nhom, c.nn, note, true); var rank = { dung: 0, chung: 1, sai: 2 }[x.kq]; if (!best || (rank != null && (best.rank == null || rank < best.rank))) { best = x; best.rank = rank; } });
+      dc = best;
+    } else if (dc.topics.length) { dc.k = dc.topics[0].k; dc.kw = dc.topics[0].kw; }
+    var lab = function (t) { return DC_TOPIC_LABEL[t.k] + ' (“' + t.kw + '”)'; };
+    var ntLabel = dc.topics.map(lab).join('; ');
+    res.result = DC_TO_RESULT[dc.kq] || 'insufficient'; res.kq = dc.kq; res.topic = dc.k; res.kw = dc.kw;
+    if (dc.kq === 'thieu') {
       res.reason = p.ht != null ? 'Phiếu đã hoàn thành nhưng không có nguyên nhân trên dòng nào cùng ID' : 'Phiếu chưa hoàn thành, chưa ghi nguyên nhân';
-      if (nt.length) res.suggestion = SUGGEST[nt[0].k] + ' – căn cứ ghi chú: ' + ntLabel;
-      return res;
-    }
-    if (!note.trim()) { res.result = 'missing_note'; res.reason = 'Không có ghi chú để đối chiếu'; return res; }
-    if (!nt.length) { res.result = 'insufficient'; res.reason = 'Ghi chú chỉ mô tả hiện tượng chung, không nêu dấu hiệu nguyên nhân'; return res; }
-    var set = {}, allGeneric = true;
-    p.causes.forEach(function (c) { var ct = causeTopics(c.nhom, c.nn); ct.set.forEach(function (k) { set[k] = 1; }); if (!ct.generic) allGeneric = false; });
-    if (!Object.keys(set).length) { res.result = 'insufficient'; res.reason = 'Nguyên nhân chưa có trong bộ quy tắc đối chiếu'; return res; }
-    var hit = nt.filter(function (t) { return set[t.k]; });
-    if (hit.length) { res.result = 'match'; res.reason = 'Ghi chú có dấu hiệu ' + hit.map(function (t) { return TOPICS[t.k].label + ' (“' + t.kw + '”)'; }).join('; ') + ', khớp nhóm nguyên nhân'; return res; }
-    if (allGeneric) { res.result = 'insufficient'; res.reason = 'Nguyên nhân ghi dạng “khác”; ghi chú nêu ' + ntLabel + ' – chưa đủ căn cứ kết luận'; return res; }
-    res.result = 'mismatch'; res.reason = 'Ghi chú nêu ' + ntLabel + ' nhưng nguyên nhân ghi “' + causeTxt + '”';
+      if (dc.k) res.suggestion = SUGGEST[dc.k] + ' – căn cứ ghi chú: ' + ntLabel;
+    } else if (dc.kq === 'khonggc') res.reason = 'Không có ghi chú để đối chiếu';
+    else if (dc.kq === 'gcchung') res.reason = 'Ghi chú chỉ mô tả hiện tượng chung hoặc “ok, xong”, không nêu dấu hiệu nguyên nhân';
+    else if (dc.kq === 'khac') res.reason = 'Nguyên nhân thuộc danh mục tỉnh tự bổ sung, chưa có trong bộ quy tắc đối chiếu';
+    else if (dc.kq === 'dung') res.reason = 'Ghi chú có dấu hiệu ' + lab(dc) + ', khớp nhóm nguyên nhân';
+    else if (dc.kq === 'chung') { res.reason = 'Nguyên nhân ghi dạng “khác” trong khi ghi chú nêu ' + lab(dc) + ' – nên chọn nguyên nhân cụ thể'; }
+    else { res.reason = 'Ghi chú nêu ' + lab(dc) + ' nhưng nguyên nhân ghi “' + causeTxt + '”'; res.suggestion = SUGGEST[dc.k]; }
     return res;
   }
 
@@ -1449,7 +1483,7 @@ var XL = (function () {
   }
 
   return {
-    FIELDS: FIELDS, PMAP: PMAP, DATA_FROM: DATA_FROM, GROUP_LIMIT: GROUP_LIMIT, GROUP_NAME: GROUP_NAME, UNKNOWN: UNKNOWN, MISSING_CAUSE: MISSING_CAUSE, RESULT_LABEL: RESULT_LABEL,
+    FIELDS: FIELDS, PMAP: PMAP, DATA_FROM: DATA_FROM, GROUP_LIMIT: GROUP_LIMIT, GROUP_NAME: GROUP_NAME, UNKNOWN: UNKNOWN, MISSING_CAUSE: MISSING_CAUSE, RESULT_LABEL: RESULT_LABEL, doiChieu: doiChieu, parseDC: parseDC, noteTopics: noteTopics, DC_LABEL: DC_LABEL, DC_TOPIC_LABEL: DC_TOPIC_LABEL, DC_SUGGEST: SUGGEST,
     norm: norm, deacc: deacc, parseDate: parseDate, fromSerial: fromSerial, fmtDate: fmtDate, fmtDT: fmtDT, dayStart: dayStart, addDays: addDays, mkLocal: mkLocal,
     loadAOA: loadAOA, inventory: inventory, compute: compute, aggregate: aggregate, validatePeriod: validatePeriod, reconcile: reconcile, latestTimestamp: latestTimestamp, dateHintFromName: dateHintFromName, colLetter: colLetter, evalSLA: evalSLA, compareTotal: compareTotal, buildCSV: buildCSV, topCauses: topCauses, backlogStatus: backlogStatus, SLA_LABEL: SLA_LABEL, TARGET: TARGET, targetFor: targetFor, targetInfo: targetInfo, ASSESS_CFG: ASSESS_CFG, DOMAINS: DOMAINS, domainOf: domainOf, assess: assess, LEVELS: LEVELS, INC_KW: INC_KW, INC_CFG: INC_CFG, slotLabel: slotLabel
   };
@@ -1671,6 +1705,13 @@ function runSelfTests(XL) {
   check('Thiếu nguyên nhân, ghi chú “đứt dây” → có gợi ý, giá trị nguồn để trống', ['missing_cause', true, ''], [rc('N4').result, !!rc('N4').suggestion, rc('N4').cause]);
   check('Thiếu ghi chú', 'missing_note', rc('N5').result);
   check('Đối chiếu truy vết về dòng nguồn', true, rc('N2').rows.length === 1 && rc('N2').rows[0] === 3);
+  var dc = function (nhom, nn, note) { var r = XL.doiChieu(nhom, nn, note, true); return r.kq + '|' + r.k; };
+  check('Ghi chú “thay modem”, nguyên nhân Hỗ trợ KT → sai nhóm (thiết bị đầu cuối)', 'sai|TB', dc('Hỗ trợ KT', 'Hỗ trợ KT', 'hư modem, đã thay modem'));
+  check('Ghi chú “đứt dây”, nguyên nhân “Lỗi khác liên quan đến thiết bị đầu cuối” → sai nhóm (ngoại vi)', 'sai|NV', dc('Lỗi do thiết bị đầu cuối: ONT, STB, CPE_AON, Router, Home Gateway', 'Lỗi khác liên quan đến thiết bị đầu cuối', 'đứt dây'));
+  check('Ghi chú “treo modem”, nguyên nhân “Lỗi khác…” cùng nhóm → nên ghi cụ thể', 'chung|TB', dc('Lỗi do thiết bị đầu cuối: ONT, STB, CPE_AON, Router, Home Gateway', 'Lỗi khác liên quan đến thiết bị đầu cuối', 'modem treo'));
+  check('Ghi chú “dây LAN”, nguyên nhân mạng nội bộ khách hàng → khớp', 'dung|LAN', dc('Khách hàng', 'Cáp/mạng nội bộ khách hàng: LAN Switch, Router, PC (lỗi hệ điều hành/bị virut …)', 'dây LAN gắn máy tính bị đứt'));
+  check('Ghi chú “ok”, “xong” → ghi chú không nêu nguyên nhân', 'gcchung|', dc('Hỗ trợ KT', 'Hỗ trợ KT', 'ok'));
+  check('Kết quả tính sẵn đọc được từ cột Đối chiếu ghi chú', { kq: 'sai', k: 'TB', kw: 'modem' }, XL.parseDC('sai|TB|modem'));
 
   /* 7. Đọc ngày */
   check('Đọc ngày Excel (serial) giữ giờ địa phương', '25/11/2026 14:52:54', XL.fmtDT(XL.parseDate(46351.620069444444).ms));
@@ -2275,7 +2316,7 @@ function renderRecon(list){
   if (!list.length){ chips.innerHTML = ''; $('tblArea').innerHTML = '<div class="empty">' + (RES ? 'Không có phiếu nào để đối chiếu với bộ lọc hiện tại.' : 'Sửa khoảng ngày để xem đối chiếu.') + '</div>'; $('pager').innerHTML=''; return; }
   var all = list.map(function(p){ return XL.reconcile(p); }), cnt = {};
   all.forEach(function(r){ cnt[r.result] = (cnt[r.result] || 0) + 1; });
-  var order = ['match','mismatch','missing_cause','missing_note','insufficient'], cls = { match:'ok', mismatch:'late', missing_cause:'warn', missing_note:'warn', insufficient:'' };
+  var order = ['match','mismatch','generic','missing_cause','missing_note','insufficient'], cls = { match:'ok', mismatch:'late', generic:'warn', missing_cause:'warn', missing_note:'warn', insufficient:'' };
   chips.innerHTML = '<span class="chip' + (VIEW.rec === '*' ? ' sel' : '') + '" data-rec="*">Tất cả ' + all.length + '</span>' + order.filter(function(k){ return cnt[k]; }).map(function(k){ return '<span class="chip ' + cls[k] + (VIEW.rec === k ? ' sel' : '') + '" data-rec="' + k + '">' + XL.RESULT_LABEL[k] + ' ' + cnt[k] + '</span>'; }).join('');
   var rows = VIEW.rec === '*' ? all : all.filter(function(r){ return r.result === VIEW.rec; });
   pager(rows.length, 50);
@@ -3602,6 +3643,126 @@ window.__onView = function(id){ if (prevView) try { prevView(id); } catch(e){} i
 window.__CBP = { alertItems: alertItems, near: near, repeats: repeats, render: render, CFG: CFG };
 mount();
 if (visible() && A() && A().DS) render();
+})();
+</script>
+<script>
+/* ===== Tab Nguyên nhân: đối chiếu nguyên nhân đã ghi với ghi chú xử lý của kỹ thuật =====
+   Nguồn: cột “Đối chiếu ghi chú” tính sẵn bằng cong-cu/doi_chieu_ghi_chu.py (ghi chú không đăng lên web),
+   hoặc cột Ghi chú khi người dùng nhập file Excel có cột này (tính ngay trên trang bằng XL.doiChieu). */
+(function(){
+'use strict';
+if (window.claude && window.claude.use) return;
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var nf0 = new Intl.NumberFormat('vi-VN'), nf1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+var A = function(){ return window.__APP; };
+var PN = {}; (window.__PROVINCES || []).forEach(function(p){ PN[p[0]] = p[1]; });
+var pn = function(c){ return PN[c] || c; };
+var sec = $('v-nguyen-nhan'), box = null, CH = null, LAST = null, S = { kq: 'sai' };
+/* Thứ tự và màu: 4 loại cần sửa trước, 3 loại còn lại */
+var KQ = [
+  ['sai', 'Sai nhóm so với ghi chú', '--late', '#C23A2E'],
+  ['thieu', 'Thiếu nguyên nhân', '--warn', '#9A6700'],
+  ['chung', 'Ghi “khác” dù ghi chú nêu cụ thể', '--chart-b', '#00A0E3'],
+  ['gcchung', 'Ghi chú không nêu nguyên nhân', '--muted', '#5A6B7C'],
+  ['dung', 'Khớp ghi chú', '--ok', '#1C7F52'],
+  ['khonggc', 'Không có ghi chú', '', '#AAB6C2'],
+  ['khac', 'Danh mục tỉnh tự bổ sung', '', '#C9D2DB']
+];
+var KL = {}; KQ.forEach(function(k){ KL[k[0]] = k; });
+var SHORT = { NV: 'Ngoại vi (dây, cáp, hộp)', TB: 'Thiết bị đầu cuối', WIFI: 'Wifi, mật khẩu', LAN: 'Mạng, thiết bị riêng của KH', MANG: 'Mạng VNPT (OLT, trạm, hệ thống)', CFG: 'Cấu hình', KH: 'Phía khách hàng', HT: 'Hỗ trợ', PHY: 'Mất tín hiệu quang' };
+function cssv(n, d){ if (!n) return d; var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || d; }
+function dcCol(DS){ for (var i = 0; i < DS.headers.length; i++){ if (XL.norm(DS.headers[i]) === 'đối chiếu ghi chú') return i; } return -1; }
+function resultOf(p, ci){
+  if (ci >= 0){ for (var i = 0; i < p.rows.length; i++){ var v = p.rows[i].disp[ci]; if (v != null && String(v).trim() !== '') return XL.parseDC(v); } return null; }
+  if (!p.notes || !p.notes.length) return null;
+  var r = XL.reconcile(p); return { kq: r.kq, k: r.topic, kw: r.kw };
+}
+function causeOf(p){ var c = (p.causes || []).filter(function(x){ return x.nn && x.nn !== XL.MISSING_CAUSE; })[0]; return c ? c.nn : ''; }
+function data(){
+  var app = A(), RES = app && app.RES, DS = app && app.DS; if (!RES || RES.error || !DS) return null;
+  var ci = dcCol(DS), hasNote = ci >= 0 || DS.profiles.some(function(p){ return p.notes && p.notes.length; });
+  if (!hasNote) return { noCol: true };
+  /* Phiếu hoàn thành trong kỳ: nguyên nhân được chốt khi hoàn thành */
+  var done = RES.total.completed, by = {}, prov = {}, pairs = {}, known = 0;
+  KQ.forEach(function(k){ by[k[0]] = []; });
+  done.forEach(function(p){
+    var r = resultOf(p, ci); if (!r || !by[r.kq]) return;
+    known++; by[r.kq].push(p.id);
+    var pv = prov[p.prov] = prov[p.prov] || { prov: p.prov, n: 0, c: {} };
+    pv.n++; (pv.c[r.kq] = pv.c[r.kq] || []).push(p.id);
+    if (r.kq === 'sai' || r.kq === 'chung' || r.kq === 'thieu'){
+      var cn = r.kq === 'thieu' ? '(để trống)' : causeOf(p), key = r.kq + '\u0001' + cn + '\u0001' + r.k;
+      var x = pairs[key] = pairs[key] || { kq: r.kq, cause: cn, k: r.k, ids: [], kw: {} };
+      x.ids.push(p.id); if (r.kw) x.kw[r.kw] = (x.kw[r.kw] || 0) + 1;
+    }
+  });
+  var provs = Object.keys(prov).map(function(k){ var v = prov[k]; v.bad = ['sai', 'thieu', 'chung'].reduce(function(s, q){ return s + (v.c[q] ? v.c[q].length : 0); }, 0); v.rate = 100 * v.bad / v.n; return v; })
+    .filter(function(v){ return v.n >= 30; }).sort(function(a, b){ return b.rate - a.rate; });
+  var plist = Object.keys(pairs).map(function(k){ return pairs[k]; }).sort(function(a, b){ return b.ids.length - a.ids.length; });
+  return { by: by, known: known, done: done.length, provs: provs, pairs: plist, fromCol: ci >= 0, period: app.periodText() };
+}
+function mount(){
+  if (!sec || box) return;
+  box = document.createElement('section'); box.className = 'panel xpanel dcp'; box.id = 'dcPanel'; sec.appendChild(box);
+  var st = document.createElement('style');
+  st.textContent = '.dcp{padding:14px 18px;margin-top:14px}.dcp h3{margin:0 0 4px;font-size:16px}.dcp .note-s{margin:4px 0 8px}'
+    + '.dcp .kp{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.dcp .kp a{display:block;min-width:150px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none;color:var(--ink);background:var(--surface)}'
+    + '.dcp .kp a.sel{outline:2px solid var(--vnpt)}.dcp .kp b{display:block;font-size:20px}.dcp .kp i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}.dcp .kp span{font-size:12.5px;color:var(--muted)}'
+    + '.dcp .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}@media(max-width:1000px){.dcp .g2{grid-template-columns:1fr}}'
+    + '.dcp .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin:4px 0}.dcp .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}'
+    + '.dcp td.nm{min-width:180px}.dcp table.t{width:100%}.dcp td{white-space:normal}.dcp .kw{color:var(--muted);font-size:12px}.dcp h4{margin:6px 0;font-size:14px}';
+  document.head.appendChild(st);
+  box.addEventListener('click', function(e){
+    var t = e.target.closest('[data-kq],[data-pi],[data-pv]'); if (!t || !LAST) return; e.preventDefault();
+    if (t.dataset.kq){ var k = t.dataset.kq; if (t.dataset.list){ A().showSet(LAST.by[k], KL[k][1], 'Phiếu hoàn thành trong kỳ ' + LAST.period + ' – đối chiếu nguyên nhân với ghi chú: ' + KL[k][1], 'DoiChieuGhiChu'); } else { S.kq = k; render(); } }
+    else if (t.dataset.pi != null){ var x = LAST.shown[+t.dataset.pi]; if (x) A().showSet(x.ids, KL[x.kq][1] + ' – ' + x.cause, 'Nguyên nhân ghi “' + x.cause + '”, ghi chú nêu ' + (XL.DC_TOPIC_LABEL[x.k] || '—'), 'DoiChieuGhiChu'); }
+  });
+}
+function chart(d){
+  if (CH){ try { CH.destroy(); } catch(e){} CH = null; }
+  var el = $('dcChProv'); if (!el || !window.Chart || !d.provs.length) return;
+  var ink = cssv('--muted', '#667'), line = cssv('--line', '#dde'), ks = ['sai', 'thieu', 'chung'];
+  CH = new Chart(el, { type: 'bar',
+    data: { labels: d.provs.map(function(v){ return pn(v.prov); }), datasets: ks.map(function(k){ return { label: KL[k][1], data: d.provs.map(function(v){ return v.c[k] ? +(100 * v.c[k].length / v.n).toFixed(1) : 0; }), backgroundColor: cssv(KL[k][2], KL[k][3]), borderRadius: 3, maxBarThickness: 14 }; }) },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(it){ var v = d.provs[it.dataIndex], k = ks[it.datasetIndex]; return KL[k][1] + ': ' + nf1.format(it.raw) + '% (' + nf0.format(v.c[k] ? v.c[k].length : 0) + '/' + nf0.format(v.n) + ' phiếu)'; } } } },
+      scales: { x: { stacked: true, beginAtZero: true, grid: { color: line }, ticks: { color: ink, callback: function(v){ return v + '%'; } } }, y: { stacked: true, grid: { color: 'transparent' }, ticks: { color: ink, autoSkip: false, font: { size: 11.5 } } } },
+      onClick: function(ev, els){ if (!els.length) return; var v = d.provs[els[0].index], k = ks[els[0].datasetIndex]; A().showSet(v.c[k] || [], KL[k][1] + ' – ' + pn(v.prov), 'Phiếu hoàn thành trong kỳ ' + d.period + ' của ' + pn(v.prov), 'DoiChieuGhiChu'); },
+      onHover: function(ev, els){ ev.native.target.style.cursor = els.length ? 'pointer' : 'default'; } } });
+}
+function render(){
+  mount(); if (!box) return;
+  var d = data();
+  if (!d){ box.innerHTML = ''; return; }
+  if (d.noCol){ box.innerHTML = '<h3>Đối chiếu nguyên nhân với ghi chú kỹ thuật</h3><p class="note-s">Dữ liệu đang nạp chưa có cột “Đối chiếu ghi chú” hoặc “Ghi chú”.</p>'; return; }
+  var pct = function(n){ return nf1.format(100 * n / Math.max(d.known, 1)) + '%'; };
+  var kp = KQ.map(function(k){ var n = d.by[k[0]].length; return '<a href="#" data-kq="' + k[0] + '" data-list="1" title="Bấm để xem danh sách phiếu"><span><i style="background:' + cssv(k[2], k[3]) + '"></i>' + esc(k[1]) + '</span><b>' + nf0.format(n) + '</b><span>' + pct(n) + '</span></a>'; }).join('');
+  var pairs = d.pairs.filter(function(x){ return x.kq === S.kq; }).slice(0, 12);
+  LAST = { by: d.by, shown: pairs, period: d.period };
+  var tabs = ['sai', 'chung', 'thieu'].map(function(k){ return '<a href="#" data-kq="' + k + '" class="chip' + (S.kq === k ? ' sel' : '') + '">' + esc(KL[k][1]) + '</a>'; }).join(' ');
+  var rows = pairs.map(function(x, i){ var kws = Object.keys(x.kw).sort(function(a, b){ return x.kw[b] - x.kw[a]; }).slice(0, 3);
+    return '<tr><td class="nm">' + esc(x.cause) + '</td><td' + (x.k ? ' title="Nên ghi thuộc nhóm: ' + esc(XL.DC_SUGGEST[x.k]) + '"' : '') + '>' + esc(SHORT[x.k] || '—') + (kws.length ? '<div class="kw">“' + kws.map(esc).join('”, “') + '”</div>' : '') + '</td><td class="num"><a href="#" data-pi="' + i + '">' + nf0.format(x.ids.length) + '</a></td></tr>'; }).join('');
+  var bad = d.by.sai.length + d.by.thieu.length + d.by.chung.length;
+  box.innerHTML = '<h3>Đối chiếu nguyên nhân với ghi chú kỹ thuật</h3>'
+    + '<p class="note-s">Kỳ ' + esc(d.period) + ': ' + nf0.format(d.known) + ' phiếu hoàn thành có kết quả đối chiếu. <b>' + nf0.format(bad) + ' phiếu (' + pct(bad) + ')</b> ghi nguyên nhân chưa đúng hoặc chưa đủ so với ghi chú. '
+    + 'Đối chiếu bằng từ khóa trong ghi chú (ví dụ “thay modem” → thiết bị đầu cuối, “đứt dây” → ngoại vi)' + (d.fromCol ? '; nội dung ghi chú không đăng lên web, chỉ đăng kết quả và từ khóa' : '') + '. Bấm ô để xem danh sách phiếu.</p>'
+    + '<div class="kp">' + kp + '</div>'
+    + '<div class="g2"><div><h4>Tỉnh ghi nguyên nhân chưa đúng, chưa đủ (% phiếu hoàn thành)</h4><div class="lg">' + ['sai', 'thieu', 'chung'].map(function(k){ return '<span><i style="background:' + cssv(KL[k][2], KL[k][3]) + '"></i>' + esc(KL[k][1]) + '</span>'; }).join('') + '</div>'
+    + '<div style="height:' + Math.max(160, d.provs.length * 20 + 40) + 'px"><canvas id="dcChProv"></canvas></div><p class="note-s">Tỉnh có từ 30 phiếu hoàn thành có đối chiếu. Bấm cột để xem phiếu.</p></div>'
+    + '<div><h4>Nguyên nhân ghi trên phiếu so với ghi chú</h4><div class="chips">' + tabs + '</div>'
+    + (rows ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>Nguyên nhân đã ghi</th><th>Ghi chú nêu (từ khóa)</th><th class="num">Phiếu</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="note-s">Không có phiếu.</p>') + '</div></div>';
+  chart(d);
+}
+function visible(){ return sec && sec.classList.contains('on'); }
+var dirty = true, timer = null;
+var prevHook = window.__onRender;
+window.__onRender = function(){ if (prevHook) prevHook.apply(this, arguments); dirty = true; if (visible()){ clearTimeout(timer); timer = setTimeout(function(){ dirty = false; render(); }, 80); } };
+var prevView = window.__onView;
+window.__onView = function(id){ if (prevView) try { prevView(id); } catch(e){} if (id === 'nguyen-nhan' && (dirty || !box)){ dirty = false; render(); } };
+mount();
+if (visible() && A() && A().DS) render();
+window.__DCP = { data: data, render: render };
 })();
 </script>
 <script>
