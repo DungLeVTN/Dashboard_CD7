@@ -29,6 +29,8 @@ Quy tắc:
   muộn nhất (bằng nhau thì bản sau). ID là số thứ tự riêng của từng tỉnh cũ nên có thể trùng: cùng ID khác
   Ngày báo hỏng là phiếu khác, ghi ID dạng "<ID>_<Mã tỉnh>" (thêm số nếu vẫn trùng).
 - Nhóm nguyên nhân để trống được suy ra từ mã/tên nguyên nhân.
+- Đối chiếu ghi chú: phần ghi chú sau tên nguyên nhân ("[mã] Tên - | ngày: ghi chú") được đối chiếu với nguyên nhân
+  bằng cong-cu/doi_chieu_ghi_chu.py; chỉ ghi kết quả vào cột "Đối chiếu ghi chú", không ghi nội dung ghi chú.
 - Báo hỏng lặp: phiếu báo hỏng trong vòng 7 ngày (168 giờ) sau khi một phiếu khác của cùng thuê bao (cùng tỉnh)
   hoàn thành.
   Cột "Báo hỏng lặp (ID phiếu trước)" ghi ID phiếu hoàn thành gần nhất đó.
@@ -47,6 +49,9 @@ import sys
 import time
 
 import openpyxl
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from doi_chieu_ghi_chu import DC_COL, classify, note_of_cause  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'du-lieu', 'tong-hop.json.gz')
@@ -85,7 +90,7 @@ BASE_HEADERS = ['Trạng Thái', 'Dịch vụ', 'Mã tỉnh', 'ID báo hỏng', 
                 'Nhóm nguyên nhân', 'Nguyên nhân', 'ID phân loại khách hàng']
 LAP_COL = 'Báo hỏng lặp (ID phiếu trước)'
 LOAI_COL = 'Chủng loại thiết bị đầu cuối'
-HEADERS = BASE_HEADERS + [LAP_COL, LOAI_COL]
+HEADERS = BASE_HEADERS + [LAP_COL, LOAI_COL, DC_COL]
 CAUSE_RE = re.compile(r'^\s*\[(\d+)\]\s*(.*)$', re.S)
 FMT = '%d/%m/%Y %H:%M:%S'
 
@@ -134,7 +139,9 @@ class Causes:
         """'[595] Tên - ghi chú' -> (mã, tên chuẩn)."""
         m = CAUSE_RE.match(clean(text))
         if not m:
-            return '', ''
+            # Bản lọc trùng lấy dòng "Bc vùng" ghi tên nguyên nhân không kèm [mã]: vẫn giữ tên nguyên nhân
+            t = clean(text)
+            return '', ('' if t.startswith('-') else t.split(' - ')[0].strip())   # "- ghi chú": không có nguyên nhân
         code, rest = m.group(1), m.group(2)
         cands = [k for k in self.names if rest.startswith(k)]
         return code, (max(cands, key=len) if cands else rest.split(' - ')[0].strip())
@@ -226,6 +233,7 @@ def records(path, causes):
                 prov = prov_of(g(r, 'Đơn vị'))
                 bh, ht, hden = pdate(g(r, 'Ngày báo hỏng')), pdate(g(r, 'Ngày hoàn thành')), pdate(g(r, 'Hẹn sửa đến'))
                 code, name = causes.parse(g(r, 'NGUYENHAN_SUA'))
+                note = note_of_cause(g(r, 'NGUYENHAN_SUA')) if 'NGUYENHAN_SUA' in ix else None
                 nhom = clean(g(r, 'NHOM_NN'))
                 hk = clean(g(r, 'Hạng KH'))
                 pid = HANG_TO_PID.get(hk) or SUB_TO_PID.get(hk) or HANG_TO_PID.get(hk[:2], '')
@@ -237,6 +245,7 @@ def records(path, causes):
                 ht = pdate(clean(g(r, 'NGAY_HT')) + ' ' + clean(g(r, 'GIO_HT'))) if clean(g(r, 'NGAY_HT')) else None
                 hden = pdate(g(r, 'THOIGIAN_KH_HEN'))
                 code, name = '', clean(g(r, 'NGUYENNHAN'))
+                note = None      # sheet Bc vùng không có ghi chú
                 nhom = ''
                 pl = clean(g(r, 'PLKH'))
                 pid = SUB_TO_PID.get(pl) or HANG_TO_PID.get(pl[:2], '')
@@ -246,6 +255,7 @@ def records(path, causes):
                 prov = prov_of(g(r, 'TEN_PHANVUNG'))
                 bh, ht, hden = pdate(g(r, 'NGAY_BH')), pdate(g(r, 'NGAY_HT')), pdate(g(r, 'HENSUADEN'))
                 code, name = causes.parse(g(r, 'NGUYENHAN_SUA'))
+                note = note_of_cause(g(r, 'NGUYENHAN_SUA')) if 'NGUYENHAN_SUA' in ix else None
                 nhom = clean(g(r, 'NHOM_NN'))
                 pid = HANG_TO_PID.get(clean(g(r, 'PHANLOAI_KH')), '')
                 tt = clean(g(r, 'TRANGTHAI_BH'))
@@ -254,7 +264,7 @@ def records(path, causes):
                 continue
             causes.learn(code, name, nhom)
             out.append({'id': rid, 'prov': prov, 'bh': bh, 'ht': ht, 'hden': hden, 'code': code, 'name': name,
-                        'nhom': nhom, 'pid': pid, 'tt': tt, 'sub': sub.lower()})
+                        'nhom': nhom, 'pid': pid, 'tt': tt, 'sub': sub.lower(), 'note': note})
         print('  %s / %s (%s): %d dòng' % (os.path.basename(path), title, kind, len(out) - n0))
     return out
 
@@ -265,7 +275,8 @@ def to_row(x, causes, stat):
         stat['nhom_suy_ra' if inferred else 'nhom_trong'] += 1
     ht, bh = x['ht'], x['bh']
     return ['Hoàn thành' if ht else 'Tồn', 'FIBER', x['prov'], x['id'], '', x['tt'], fmt(bh), fmt(ht), '', fmt(x['hden']),
-            '%.2f' % ((ht - bh).total_seconds() / 3600) if ht else '', nhom, x['name'], x['pid'], '', '']
+            '%.2f' % ((ht - bh).total_seconds() / 3600) if ht else '', nhom, x['name'], x['pid'], '', '',
+            classify(nhom, x['name'], x['note'], bool(ht)) if x.get('note') is not None else '']
 
 
 def prov_of_onu(name):
@@ -339,7 +350,12 @@ def main():
     assert base['aoa'][0][:len(BASE_HEADERS)] == BASE_HEADERS, 'Cột của bộ dữ liệu chung đã đổi'
     old_n = len(base['aoa']) - 1
     keep = [i for i, r in enumerate(base['aoa'][1:]) if r[6] and pdate(r[6]) >= DATA_FROM]
-    rows = [list(base['aoa'][1 + i][:len(BASE_HEADERS)]) + ['', ''] for i in keep]
+    old_h = base['aoa'][0]
+    dci = old_h.index(DC_COL) if DC_COL in old_h else None
+
+    def old_dc(r):
+        return r[dci] if dci is not None and dci < len(r) else ''
+    rows = [list(base['aoa'][1 + i][:len(BASE_HEADERS)]) + ['', '', old_dc(base['aoa'][1 + i])] for i in keep]
     srcs = [base['src'][i] for i in keep]
     if old_n - len(rows):
         print('Loại phiếu báo hỏng trước 01/01/2026 (hoặc thiếu ngày báo hỏng):', old_n - len(rows))
@@ -392,6 +408,8 @@ def main():
         if k in index:
             i = index[k]
             row[3] = rows[i][3]
+            if x.get('note') is None and not row[-1]:
+                row[-1] = rows[i][-1]   # nguồn không có ghi chú (Bc vùng): giữ kết quả đối chiếu cũ
             if better(row, rows[i]):
                 rows[i], srcs[i] = row, data_ms
                 stat['cap_nhat'] += 1

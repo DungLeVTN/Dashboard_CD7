@@ -30,7 +30,7 @@ Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh*
 - **Cập nhật đến 07:07 ngày 15/12**: bản `XLDV_LOC_TRUNG_HOAN_CHINH_15.12_0707` (20.856 phiếu, cột `ID báo hỏng (BAOHONG_ID)`, `Mã thuê bao (MA_TB)`, `Trạng thái báo hỏng`). Lọc trùng với dữ liệu đang có theo ID báo hỏng + Ngày báo hỏng: 4.206 phiếu đã có (3.709 phiếu đổi trạng thái/ngày hoàn thành), 16.649 phiếu mới (ngày báo hỏng 15/11–15/12, phần lớn 14/12; 4.367 phiếu TP.HCM 01–13/12 trạng thái *Đã nghiệm thu* chưa có ở các file trước), 707 phiếu trùng số ID khác tỉnh được tách ID, 1 phiếu báo hỏng năm 2018 bị loại.
 - **Lưu ý T12**: phiếu báo hỏng trước 01/12 chỉ có trong file OneBSS cho Hà Nội, TP.HCM, Đà Nẵng. Ở các tỉnh khác, 4.479 phiếu tồn tại 01/12 chưa có thông tin hoàn thành trong tháng 12 và vẫn được tính là tồn, làm tỷ lệ đúng hạn T12 của các tỉnh này thấp hơn thực tế. Cần file OneBSS có các phiếu này để cập nhật.
 
-Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú, nội dung báo hỏng, tên/email nhân viên, đơn vị xử lý, địa chỉ. Mã tỉnh theo danh mục 34 tỉnh mới (DLC trong file gốc đổi thành DLK – Đắk Lắk).
+Đã bỏ các cột Mã thuê bao, Lý do tồn, Ghi chú (chỉ giữ kết quả đối chiếu ghi chú – nguyên nhân, xem bên dưới), nội dung báo hỏng, tên/email nhân viên, đơn vị xử lý, địa chỉ. Mã tỉnh theo danh mục 34 tỉnh mới (DLC trong file gốc đổi thành DLK – Đắk Lắk).
 
 Dữ liệu lớn nên lần đầu mở trang mất vài giây để tải và tính (khoảng 6 giây xử lý trên máy tính, cộng thời gian tải 18 MB); lần sau trình duyệt dùng lại bản đã tải nếu dữ liệu chưa đổi. Nên xem trên máy tính bằng Chrome hoặc Edge.
 
@@ -66,6 +66,24 @@ Menu **Xếp hạng tỉnh theo tháng** xếp hạng 34 tỉnh/thành theo từ
 Mục **Chủng loại thiết bị** có thêm bảng **Sự cố theo chủng loại thiết bị đầu cuối (mọi nguyên nhân)**: mỗi chủng loại ONU có số phiếu sự cố, số phiếu lỗi thiết bị đầu cuối, số ONU đang dùng và tỷ lệ **phiếu / 1.000 ONU** (ô đỏ: chủng loại có ≥ 500 ONU và tỷ lệ gấp ≥ 1,5 lần mức chung). Bấm số phiếu để xem danh sách. Bảng “Theo chủng loại” của lỗi thiết bị đầu cuối cũng dùng cột này thay cho gợi ý từ khóa.
 
 Nguồn: file `BaoCaoChiTietOnu` từng tỉnh (Tỉnh/TP, Tên thuê bao, Loại Onu). `cong-cu/gop_onebss.py --onu <các file>` lập bảng tra thuê bao → chủng loại, lưu ở thư mục riêng ngoài repo (khóa là mã băm thuê bao), rồi ghi cột **Chủng loại thiết bị đầu cuối** cho mọi phiếu có mã thuê bao, kể cả phiếu sự cố mới ở các lần gộp sau. Repo chỉ có thêm `du-lieu/chung-loai-onu.json`: số ONU theo tỉnh và chủng loại, không có mã thuê bao. Gửi file ONU mới của tỉnh nào thì số liệu tỉnh đó được thay bằng file mới.
+
+## Đối chiếu nguyên nhân với ghi chú kỹ thuật (tab Nguyên nhân)
+
+Mục **Nguyên nhân sự cố** có khối **Đối chiếu nguyên nhân với ghi chú kỹ thuật**: mỗi phiếu hoàn thành trong kỳ được so nguyên nhân đã ghi với ghi chú xử lý của kỹ thuật (cột `ghichu` của KPSC, `Ghi chú` của file chi tiết, phần sau tên nguyên nhân trong `NGUYENHAN_SUA` của OneBSS). Kết quả:
+
+| Kết quả | Ý nghĩa |
+|---|---|
+| Sai nhóm so với ghi chú | Ghi chú nêu dấu hiệu thuộc nhóm khác, ví dụ ghi chú “thay modem”, nguyên nhân “Hỗ trợ KT” |
+| Thiếu nguyên nhân | Phiếu đã hoàn thành nhưng không có nguyên nhân |
+| Ghi “khác” dù ghi chú nêu cụ thể | Nguyên nhân “Lỗi khác…/Nguyên nhân khác…” trong khi ghi chú nêu rõ, ví dụ “đứt dây”, “treo modem” |
+| Ghi chú không nêu nguyên nhân | Ghi chú chỉ ghi “ok”, “xong”, “đã xử lý”… |
+| Khớp ghi chú, Không có ghi chú, Danh mục tỉnh tự bổ sung | Các trường hợp còn lại |
+
+Có thẻ số lượng từng loại, biểu đồ tỉnh theo % phiếu ghi chưa đúng/chưa đủ và bảng cặp “nguyên nhân đã ghi → ghi chú nêu” kèm từ khóa; bấm để xem danh sách phiếu. Đối chiếu bằng từ khóa (giải thích được), quy tắc nằm ở `cong-cu/doi_chieu_ghi_chu.py` và `XL.doiChieu` trong `index.html` (hai bản phải giống nhau). **Nội dung ghi chú không đăng lên repo**: tệp dữ liệu chỉ có cột `Đối chiếu ghi chú` dạng `kết quả|dấu hiệu|từ khóa` (ví dụ `sai|TB|modem`). Nếu nhập file Excel có cột Ghi chú, trang tự đối chiếu ngay.
+
+- Bổ sung cho dữ liệu đã có: `python3 cong-cu/doi_chieu_ghi_chu.py <các file gốc có ghi chú>` (file sau thắng).
+- `cong-cu/gop_onebss.py` tự ghi cột này khi gộp file OneBSS mới; sheet “Bc vùng” không có ghi chú nên giữ kết quả cũ của phiếu.
+- Sửa lỗi gộp: bản lọc trùng lấy dòng “Bc vùng” ghi tên nguyên nhân không kèm `[mã]` trước đây bị bỏ trống nguyên nhân; nay giữ tên nguyên nhân (đã bổ sung lại cho 4.701 phiếu T12).
 
 ## Menu
 
