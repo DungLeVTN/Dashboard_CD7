@@ -64,3 +64,8 @@ test('mô hình suy luận từ chối công cụ: gửi lại với reasoning_e
   assert.strictEqual(bodies.length, 1);
   assert.strictEqual(bodies[0].reasoning_effort, 'none');
 });
+
+test('hết token trước khi viết (mô hình suy luận): báo lỗi rõ ràng', async () => {
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'length', message: { content: '' } }] }) });
+  await assert.rejects(ai.ADAPTERS.openai({ system: 'S', maxTokens: 50, messages: [{ role: 'user', content: 'x' }], tools: [] }), /AI_MAX_TOKENS/);
+});

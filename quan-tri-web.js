@@ -14,7 +14,7 @@
   'use strict';
   var CFG = window.SERVER_CONFIG || {};
   var base = String(CFG.base || '').trim().replace(/\/+$/, '');
-  if (!base && /\.vercel\.app$/i.test(location.hostname)) base = location.origin;
+  if (/\.vercel\.app$/i.test(location.hostname)) base = location.origin; // trang mở trên Vercel (kể cả địa chỉ riêng từng bản triển khai): gọi máy chủ cùng tên miền
   var ENABLED = !!base && /^https?:/.test(base);
   var TIMEOUT = +CFG.timeoutMs || 8000;
   var EMB_VIEWER = (function () { try { var e = document.getElementById('xldvEmbed'); var j = e && JSON.parse(e.textContent || 'null'); return !!(j && j.role === 'viewer'); } catch (x) { return false; } })();
