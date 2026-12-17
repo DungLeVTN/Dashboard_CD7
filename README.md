@@ -16,6 +16,7 @@ Dashboard quản trị giám sát xử lý dịch vụ Fiber (XLDV-Fiber): tỷ 
 | `du-lieu/tong-hop.json.gz` | Dữ liệu chung, trang tự đọc khi mở (cập nhật hằng ngày) |
 | `dashboard_web.html` | Bản web rút gọn: https://dunglevtn.github.io/Dashboard_CD7/dashboard_web.html |
 | `Form_nhap_XLDV_Fiber.xlsx` | Form mẫu nhập liệu (có sheet Hướng dẫn, Danh mục tỉnh, Mã phân loại KH) |
+| `may-chu-noi-bo/`, `chay-may-chu.bat`, `chay-may-chu.sh` | Chạy dashboard trên máy chủ nội bộ không có internet. Xem [HUONG_DAN_MAY_CHU_NOI_BO.md](HUONG_DAN_MAY_CHU_NOI_BO.md) |
 
 Dữ liệu mẫu nhúng sẵn (báo cáo 26/11/2026) **đã được ẩn danh**: mã thuê bao thay bằng mã ngẫu nhiên, cột Ghi chú và Lý do tồn để trống. Các chỉ số, biểu đồ, xếp hạng giữ nguyên.
 
@@ -200,6 +201,15 @@ Nên bấm **Xuất Excel tổng** (mục Dữ liệu & hướng dẫn → Công
 ## Nhập bản xuất OneBSS / bản lọc trùng trực tiếp trên trang
 
 Nút **Nhập Excel** (và đăng qua **Quản trị**) nhận được cả bản xuất OneBSS và bản lọc trùng có cột `ID báo hỏng (BAOHONG_ID)` hoặc `BAOHONG_ID`, `Đơn vị`, `MA_TB`, `Dịch vụ`, `TRANGTHAI_BH`, `Ngày báo hỏng`, `Ngày hoàn thành`, `Hẹn sửa đến`, `Hạng KH`, `NHOM_NN`, `NGUYENHAN_SUA`. Trang tự đổi sang cột chuẩn: tên tỉnh cũ → mã tỉnh mới, Hạng KH → ID phân loại khách hàng, nguyên nhân bỏ mã và ghi chú; chỉ giữ cột cần cho chỉ tiêu (bỏ mã thuê bao, nội dung báo hỏng, đơn vị xử lý); bỏ dịch vụ DTCD, MYTV, IMS. Khi cộng dồn, ID trùng giữa các tỉnh mà khác Ngày báo hỏng được tách thành `<ID>_<Mã tỉnh>` như công cụ gộp; cột Báo hỏng lặp và Chủng loại thiết bị của phiếu cũ được giữ lại khi phiếu được cập nhật. Phiếu mới nhập trên trang chưa có Báo hỏng lặp và Chủng loại thiết bị (cần mã thuê bao, chỉ tính được bằng `cong-cu/gop_onebss.py`).
+
+## Chạy trên máy chủ nội bộ (không có internet)
+
+Hướng dẫn từng bước: [HUONG_DAN_MAY_CHU_NOI_BO.md](HUONG_DAN_MAY_CHU_NOI_BO.md).
+
+- Nhấp đúp `chay-may-chu.bat` (Windows) hoặc chạy `sh chay-may-chu.sh` (Linux), mở `http://<máy chủ>:8080/`.
+- Có Node.js 20+ (cài sẵn hoặc giải nén vào `may-chu-noi-bo/node/`): `may-chu-noi-bo/server.js` phục vụ trang và chạy luôn các API trong `api/` (thông báo, Quản trị, đăng dữ liệu) với kho là thư mục `may-chu-noi-bo/kho/` thay cho Vercel Blob. Không cần `npm install`. Cấu hình ở `may-chu-noi-bo/cau-hinh.env` (chép từ `cau-hinh.mau.env`, không đưa lên GitHub).
+- Không có Node.js: dùng máy chủ tĩnh PowerShell (`may-chu-noi-bo/may-chu-tinh.ps1`) hoặc Python (`may-chu-noi-bo/may-chu-tinh.py`), chỉ xem trang và dữ liệu.
+- `may-chu-config.js` và `ai-config.js` chỉ gọi Vercel/AI khi trang mở trên `*.github.io` hoặc `*.vercel.app`. Ở địa chỉ khác (mạng nội bộ), trang đọc dữ liệu trong `du-lieu/` và trợ lý tra cứu, Báo cáo AI dùng chế độ offline. Có máy chủ AI kiểu OpenAI trong mạng nội bộ thì điền `AI_API_URL`, `AI_MODEL` trong `cau-hinh.env`.
 
 ## Lưu ý bảo mật
 
