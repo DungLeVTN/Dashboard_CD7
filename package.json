@@ -3,6 +3,7 @@
   "private": true,
   "description": "Dashboard XLDV-Fiber: trang tĩnh (GitHub Pages) + hàm máy chủ Vercel trong thư mục api/",
   "scripts": {
+    "start": "node may-chu-noi-bo/server.js",
     "test": "node --test test/*.test.js",
     "build:vendor": "printf \"export { upload } from '@vercel/blob/client';\\n\" > .vendor-entry.mjs && esbuild .vendor-entry.mjs --bundle --format=iife --global-name=VercelBlobClient --platform=browser --minify --target=es2019 '--define:process.env={}' --legal-comments=none --outfile=vendor/vercel-blob-client.js && rm .vendor-entry.mjs"
   },

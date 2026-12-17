@@ -2,3 +2,6 @@
 .vercel/
 __pycache__/
 node_modules/
+may-chu-noi-bo/cau-hinh.env
+may-chu-noi-bo/kho/
+may-chu-noi-bo/node/

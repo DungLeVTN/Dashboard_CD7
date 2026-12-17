@@ -16,6 +16,7 @@
   var base = String(CFG.base || '').trim().replace(/\/+$/, '');
   if (!base && /\.vercel\.app$/i.test(location.hostname)) base = location.origin;
   var ENABLED = !!base && /^https?:/.test(base);
+  var NOI_BO = !!CFG.noiBo; // chạy bằng may-chu-noi-bo/server.js trong mạng nội bộ: kho là thư mục trên máy chủ
   var TIMEOUT = +CFG.timeoutMs || 8000;
   var EMB_VIEWER = (function () { try { var e = document.getElementById('xldvEmbed'); var j = e && JSON.parse(e.textContent || 'null'); return !!(j && j.role === 'viewer'); } catch (x) { return false; } })();
 
@@ -204,7 +205,7 @@
     var body = $('admBody'); if (!body) return;
     $('admOut').hidden = !session; $('admWho').textContent = session ? 'Đã đăng nhập, phiên đến ' + fmt(session.exp) : '';
     if (!ENABLED) {
-      body.innerHTML = '<div class="xs-box warn"><b>Chưa nối máy chủ.</b> Trang đang chạy như trước: dữ liệu đọc từ <code>du-lieu/tong-hop.json.gz</code> trong repo, chưa có thông báo.<br>Để bật: triển khai repo lên Vercel, nối kho Vercel Blob, đặt biến <code>ADMIN_PASSWORD</code>, rồi điền địa chỉ Vercel vào <code>base</code> trong tệp <code>may-chu-config.js</code>. Các bước chi tiết có trong README, mục “Thông báo và cập nhật dữ liệu trên web”.</div>';
+      body.innerHTML = '<div class="xs-box warn"><b>Chưa nối máy chủ.</b> Trang đang chạy như trước: dữ liệu đọc từ <code>du-lieu/tong-hop.json.gz</code> trong repo, chưa có thông báo.<br>Để bật: triển khai repo lên Vercel, nối kho Vercel Blob, đặt biến <code>ADMIN_PASSWORD</code>, rồi điền địa chỉ Vercel vào <code>base</code> trong tệp <code>may-chu-config.js</code>. Các bước chi tiết có trong README, mục “Thông báo và cập nhật dữ liệu trên web”.<br><b>Mạng nội bộ không có internet:</b> chạy máy chủ bằng Node.js (<code>chay-may-chu.bat</code> hoặc <code>chay-may-chu.sh</code>), đặt <code>ADMIN_PASSWORD</code> trong <code>may-chu-noi-bo/cau-hinh.env</code>. Xem <code>HUONG_DAN_MAY_CHU_NOI_BO.md</code>.</div>';
       return;
     }
     if (!session) {
@@ -225,10 +226,11 @@
   function readiness() {
     api('/api/quan-tri').then(function (j) {
       ADM.ready = j.ready; var r = j.ready || {}, miss = [];
-      if (!r.password) miss.push('chưa đặt ADMIN_PASSWORD');
-      if (!r.blob) miss.push('chưa nối kho Vercel Blob');
+      if (!r.password) miss.push(r.local ? 'chưa đặt ADMIN_PASSWORD trong may-chu-noi-bo/cau-hinh.env' : 'chưa đặt ADMIN_PASSWORD');
+      if (r.local) { /* máy chủ nội bộ: kho là thư mục trên ổ đĩa, không cần Vercel Blob */ }
+      else if (!r.blob) miss.push('chưa nối kho Vercel Blob');
       else if (!r.uploadToken) miss.push('chưa có BLOB_READ_WRITE_TOKEN (cần để đăng dữ liệu)');
-      var el = $('admReady'); if (el) el.innerHTML = miss.length ? '<div class="xs-box warn"><b>Máy chủ chưa cài đủ:</b> ' + esc(miss.join('; ')) + '. Xem README, mục “Thông báo và cập nhật dữ liệu trên web”.</div>' : '';
+      var el = $('admReady'); if (el) el.innerHTML = miss.length ? '<div class="xs-box warn"><b>Máy chủ chưa cài đủ:</b> ' + esc(miss.join('; ')) + '. Xem ' + (r.local ? 'HUONG_DAN_MAY_CHU_NOI_BO.md' : 'README, mục “Thông báo và cập nhật dữ liệu trên web”') + '.</div>' : '';
     }, function (e) { var el = $('admReady'); if (el) el.innerHTML = '<div class="xs-box warn">Không kết nối được máy chủ ' + esc(base) + ': ' + esc(e.message) + '</div>'; });
   }
   function refreshAdmin() {
@@ -356,6 +358,23 @@
     });
     return blobLib;
   }
+  /* Máy chủ nội bộ: gửi thẳng tệp nén lên /api/tai-len (không qua Vercel Blob) */
+  function uploadLocal(gz) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open('PUT', base + '/api/tai-len?ten=' + encodeURIComponent('du-lieu/tong-hop-' + stamp() + '.json.gz'));
+      x.setRequestHeader('Content-Type', 'application/gzip');
+      if (session && session.token) x.setRequestHeader('Authorization', 'Bearer ' + session.token);
+      x.upload.onprogress = function (e) { if (e.lengthComputable) prog(0.05 + 0.85 * e.loaded / e.total); };
+      x.onload = function () {
+        var j = {}; try { j = JSON.parse(x.responseText || '{}'); } catch (e) { /* bỏ qua */ }
+        if (x.status >= 200 && x.status < 300 && j.url) resolve(j);
+        else { if (x.status === 401) setSession(null); reject(new Error(j.error || ('Máy chủ trả lỗi ' + x.status))); }
+      };
+      x.onerror = function () { reject(new Error('Không kết nối được máy chủ nội bộ')); };
+      x.send(gz);
+    });
+  }
   function stamp() { var d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); }
   function prog(p) { var el = $('dlProg'); if (!el) return; el.hidden = p == null; el.firstChild.style.width = Math.round((p || 0) * 100) + '%'; }
   function publish() {
@@ -369,6 +388,7 @@
     var meta = { ids: got.ids, rows: got.rows, dataDate: got.pl.dataDate || null, fileName: files.length ? files[files.length - 1].name + (files.length > 1 ? ' (+' + (files.length - 1) + ' tệp cộng dồn)' : '') : 'tong-hop', note: a.dropped.length ? 'Đã bỏ cột: ' + a.dropped.join(', ') : '' };
     new Promise(function (r) { setTimeout(r, 30); }).then(function () { return gzip(JSON.stringify(a.pl)); }).then(function (gz) {
       msg('dlMsg', '', 'Đang tải lên ' + mb(gz.size) + (a.dropped.length ? ' (đã bỏ cột ' + a.dropped.join(', ') + ')' : '') + '…'); prog(0.05);
+      if (NOI_BO) return uploadLocal(gz);
       return loadBlobLib().then(function (lib) {
         return lib.upload('du-lieu/tong-hop-' + stamp() + '.json.gz', gz, {
           access: 'public', handleUploadUrl: base + '/api/du-lieu', contentType: 'application/gzip',

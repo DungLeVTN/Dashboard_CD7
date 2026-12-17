@@ -1,0 +1,4 @@
+# Tệp chạy trên Windows giữ nguyên CRLF (kể cả khi tải ZIP từ GitHub)
+*.bat -text
+*.ps1 -text
+*.sh text eol=lf

@@ -2964,6 +2964,18 @@ function openDb(){ return new Promise(function(res, rej){ try { var r = indexedD
 function kv(mode, fn){ return openDb().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction('kv', mode), st = tx.objectStore('kv'), out = fn(st); tx.oncomplete = function(){ res(out && out.result); }; tx.onerror = tx.onabort = function(){ rej(tx.error || new Error('Trình duyệt hủy ghi (có thể hết dung lượng lưu trữ)')); }; }); }); }
 var kget = function(k){ return kv('readonly', function(s){ return s.get(k); }); };
 var kset = function(k, v){ return kv('readwrite', function(s){ s.put(v, k); }); };
+/* File tổng lưu trong trình duyệt dạng nén gzip (Blob): bản chưa nén hơn 200 MB vượt giới hạn một bản ghi IndexedDB của Chrome/Edge */
+function ksetTotal(pl, meta){
+  if (typeof CompressionStream === 'undefined') return kset('total', { pl: pl, meta: meta });
+  return new Response(new Blob([JSON.stringify(pl)]).stream().pipeThrough(new CompressionStream('gzip'))).blob()
+    .then(function(gz){ return kset('total', { gz: gz, meta: meta }); });
+}
+function kgetTotal(){
+  return kget('total').then(function(v){
+    if (!v || !v.gz || v.pl) return v;
+    return new Response(v.gz.stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(t){ return { pl: JSON.parse(t), meta: v.meta }; });
+  });
+}
 
 function show(pl, meta, where){
   var ds = M.unpack(pl); if (ds.errors && ds.errors.length) throw new Error(ds.errors.join('; '));
@@ -2983,7 +2995,7 @@ function save(t, note){
   var built = M.dsFromTable(t), meta = { updatedAt: Date.now(), fileCount: t.files.length, ids: built.ds.profiles.length,
     /* base: phiên bản dữ liệu chung (repo/máy chủ) mà bản trong trình duyệt được cộng dồn lên */
     base: STATE.meta ? (STATE.meta.base != null ? STATE.meta.base : STATE.meta.updatedAt) : null };
-  return kset('total', { pl: built.pl, meta: meta }).then(function(){ show(built.pl, meta, note + ' · đã lưu trong trình duyệt này'); }, function(e){ show(built.pl, meta, 'CHƯA lưu được vào trình duyệt (' + esc(e && e.message || e) + ') – hãy Xuất Excel tổng để giữ dữ liệu'); })
+  return ksetTotal(built.pl, meta).then(function(){ show(built.pl, meta, note + ' · đã lưu trong trình duyệt này'); }, function(e){ show(built.pl, meta, 'CHƯA lưu được vào trình duyệt (' + esc(e && e.message || e) + ') – hãy Xuất Excel tổng để giữ dữ liệu'); })
     .then(function(){ if (typeof window.__onTotalSaved === 'function') try { window.__onTotalSaved(meta, note); } catch(e){} });
 }
 /* Cho phần quản trị trên web (quan-tri-web.js): lấy toàn bộ file tổng đang xem để đăng lên máy chủ */
@@ -3106,7 +3118,7 @@ function showSite(sd){
 }
 ready.then(function(){
   if (VIEWER){ go(null); return; }
-  Promise.all([kget('total').catch(function(){ return null; }), siteData()]).then(function(r){
+  Promise.all([kgetTotal().catch(function(){ return null; }), siteData()]).then(function(r){
     var local = r[0], sd = r[1];
     /* Bản trong trình duyệt (sau Nhập Excel) chỉ được ưu tiên khi nó được cộng dồn lên đúng bản dữ liệu chung mới nhất.
        Dữ liệu chung có bản mới hơn (repo vừa cập nhật) thì dùng bản chung, tránh trình duyệt giữ mãi số liệu cũ. */

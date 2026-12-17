@@ -55,7 +55,7 @@ test('sai mật khẩu bị từ chối, đúng thì có token', async () => {
   const ok = await call(quanTri, { method: 'POST', body: { action: 'login', password: 'mat-khau-thu-123' } });
   assert.strictEqual(ok.status, 200); token = ok.json.token; assert.ok(token && ok.json.exp > Date.now());
   const st = await call(quanTri, { headers: { authorization: 'Bearer ' + token } });
-  assert.deepStrictEqual(st.json, { ready: { password: true, blob: true, uploadToken: true, tokenVar: 'BLOB_READ_WRITE_TOKEN' }, admin: true });
+  assert.deepStrictEqual(st.json, { ready: { password: true, blob: true, uploadToken: true, tokenVar: 'BLOB_READ_WRITE_TOKEN', local: false }, admin: true });
 });
 test('token giả hoặc sửa đổi không dùng được', async () => {
   const forged = token.split('.')[0] + '.AAAA';
